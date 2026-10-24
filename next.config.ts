@@ -13,6 +13,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The invoice PDF reads its fonts from disk at runtime; ship them with the
+  // functions that render PDFs (the download route and the email action).
+  outputFileTracingIncludes: {
+    "/api/invoices/**": ["./src/assets/fonts/**/*"],
+    "/invoices/**": ["./src/assets/fonts/**/*"],
+    "/api/cron/**": ["./src/assets/fonts/**/*"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
