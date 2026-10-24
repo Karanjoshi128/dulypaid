@@ -1,0 +1,790 @@
+// Bahi data model.
+//
+// Conventions:
+// - Money is integer paise (Int). ₹1,00,000 = 10000000. Inputs are capped at ₹2 crore.
+// - Percentages are basis points (Int). 18% = 1800.
+// - Calendar dates (due dates, go-live, payment dates) are @db.Date and mean an
+//   Indian calendar day; "today" is always computed in Asia/Kolkata.
+// - Tables live in the `app` schema (set by ?schema=app on the connection URL),
+//   which Supabase does not expose through its public REST API.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------- identity
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  name        String?
+  createdAt   DateTime     @default(now())
+  lastSeenAt  DateTime?
+  memberships Membership[]
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  ACCOUNTANT
+  VIEWER
+}
+
+enum DigestFrequency {
+  DAILY
+  WEEKLY
+  OFF
+}
+
+model Membership {
+  id           String          @id @default(cuid())
+  userId       String
+  workspaceId  String
+  role         Role            @default(OWNER)
+  digest       DigestFrequency @default(DAILY)
+  lastDigestAt DateTime?
+  createdAt    DateTime        @default(now())
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
+}
+
+model Invite {
+  id          String    @id @default(cuid())
+  workspaceId String
+  email       String
+  role        Role      @default(MANAGER)
+  token       String    @unique
+  invitedBy   String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, email])
+}
+
+// --------------------------------------------------------------- workspace
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum GstFrequency {
+  MONTHLY
+  QUARTERLY
+}
+
+enum AgencyFeeMode {
+  DEDUCTED // the agency keeps its cut; you invoice the amount after the fee
+  PAID_BY_ME // you invoice the full amount and pay the agency separately
+}
+
+enum TermsFrom {
+  INVOICE
+  GO_LIVE
+}
+
+/// One creator's business. A manager can belong to several.
+model Workspace {
+  id     String @id @default(cuid())
+  name   String
+  handle String @unique
+
+  // Business identity (printed on invoices)
+  legalName     String?
+  pan           String?
+  gstRegistered Boolean      @default(false)
+  gstin         String?
+  gstFrequency  GstFrequency @default(MONTHLY)
+  stateCode     String? // two-digit GST state code, e.g. "27" Maharashtra
+  addressLine1  String?
+  addressLine2  String?
+  city          String?
+  pincode       String?
+  businessEmail String?
+  phone         String?
+  msmeRegistered Boolean     @default(false)
+  udyamNumber   String?
+
+  // Invoicing
+  invoicePrefix     String  @default("INV")
+  sacCode           String  @default("998361")
+  invoiceNotes      String?
+  signatoryName     String?
+  bankName          String?
+  bankAccountName   String?
+  bankAccountNumber String?
+  bankIfsc          String?
+  upiId             String?
+
+  // Deal defaults
+  agencyName          String?
+  defaultAgencyFeeBps Int           @default(0)
+  defaultAgencyMode   AgencyFeeMode @default(DEDUCTED)
+  defaultTdsPreset    String        @default("PROFESSIONAL_10")
+  defaultTdsBps       Int           @default(1000)
+  defaultGstBps       Int           @default(1800)
+  defaultTermsDays    Int           @default(45)
+  defaultTermsFrom    TermsFrom     @default(GO_LIVE)
+
+  // Reminders and tax
+  reminderLeadDays Int     @default(5)
+  msmeBankRateBps  Int     @default(550)
+  trackAdvanceTax  Boolean @default(true)
+  itrDueOn         String  @default("07-31") // MM-DD
+  gstStateCategory String? // "X" or "Y" for QRMP GSTR-3B (22nd / 24th); derived from state when null
+
+  // Public media kit
+  publicEnabled Boolean  @default(false)
+  bio           String?
+  niches        String[]
+  location      String?
+  languages     String[]
+  contactEmail  String?
+  avatarUrl     String?
+
+  // Billing
+  plan                   Plan      @default(FREE)
+  compUntil              DateTime? // platform admin can comp Pro until a date
+  razorpaySubscriptionId String?   @unique
+  razorpayPlanId         String?
+  subscriptionStatus     String?
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean   @default(false)
+
+  notificationsSyncedAt DateTime?
+  onboardedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  memberships   Membership[]
+  invites       Invite[]
+  brands        Brand[]
+  deals         Deal[]
+  deliverables  Deliverable[]
+  invoices      Invoice[]
+  counters      InvoiceCounter[]
+  payments      Payment[]
+  expenses      Expense[]
+  filings       TaxFiling[]
+  fyPlans       FyPlan[]
+  notifications Notification[]
+  programs      AffiliateProgram[]
+  links         AffiliateLink[]
+  earnings      AffiliateEarning[]
+  socials       SocialProfile[]
+  rateCard      RateCardItem[]
+  inquiries     Inquiry[]
+  attachments   Attachment[]
+  activities    Activity[]
+}
+
+// ------------------------------------------------------------------ brands
+
+enum BrandKind {
+  BRAND
+  AGENCY
+}
+
+model Brand {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  name             String
+  kind             BrandKind @default(BRAND)
+  legalName        String?
+  gstin            String?
+  pan              String?
+  stateCode        String? // "96" = outside India
+  address          String?
+  city             String?
+  pincode          String?
+  website          String?
+  industry         String?
+  notes            String?
+  paymentTermsDays Int?
+  showOnMediaKit   Boolean   @default(false)
+  archivedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  workspace    Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contacts     BrandContact[]
+  deals        Deal[]         @relation("DealBrand")
+  billedDeals  Deal[]         @relation("DealBillTo")
+  invoices     Invoice[]
+
+  @@index([workspaceId, name])
+}
+
+model BrandContact {
+  id        String   @id @default(cuid())
+  brandId   String
+  name      String
+  email     String?
+  phone     String?
+  role      String?
+  isBilling Boolean  @default(false)
+  createdAt DateTime @default(now())
+  brand     Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@index([brandId])
+}
+
+// ------------------------------------------------------------------- deals
+
+enum DealStage {
+  INBOUND
+  NEGOTIATING
+  CONFIRMED
+  IN_PRODUCTION
+  DELIVERED
+  CLOSED
+  LOST
+}
+
+enum SupplyType {
+  INTRA // CGST + SGST
+  INTER // IGST
+  EXPORT // zero-rated under LUT
+  NONE // seller not GST-registered: bill of supply
+}
+
+enum Platform {
+  INSTAGRAM
+  YOUTUBE
+  X
+  LINKEDIN
+  FACEBOOK
+  SNAPCHAT
+  THREADS
+  SHARECHAT
+  MOJ
+  JOSH
+  SPOTIFY
+  BLOG
+  OTHER
+}
+
+model Deal {
+  id               String        @id @default(cuid())
+  workspaceId      String
+  brandId          String
+  billToId         String? // an agency that pays on the brand's behalf
+  title            String
+  stage            DealStage     @default(CONFIRMED)
+  platforms        Platform[]
+  amount           Int // locked value excl. GST, paise
+  agencyFeeBps     Int           @default(0)
+  agencyFeeMode    AgencyFeeMode @default(DEDUCTED)
+  agencyName       String?
+  tdsPreset        String        @default("PROFESSIONAL_10")
+  tdsBps           Int           @default(1000)
+  gstBps           Int           @default(1800)
+  supplyType       SupplyType    @default(INTRA)
+  paymentTermsDays Int           @default(45)
+  termsFrom        TermsFrom     @default(GO_LIVE)
+  bookedOn         DateTime      @db.Date // anchors the deal to a financial year
+  goLiveOn         DateTime?     @db.Date
+  isBarter         Boolean       @default(false)
+  exclusivityUntil DateTime?     @db.Date
+  usageRightsUntil DateTime?     @db.Date
+  briefUrl         String?
+  notes            String?
+  source           String? // MANUAL | INQUIRY | AI
+  lostReason       String?
+  closedAt         DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  brand        Brand         @relation("DealBrand", fields: [brandId], references: [id], onDelete: Restrict)
+  billTo       Brand?        @relation("DealBillTo", fields: [billToId], references: [id], onDelete: SetNull)
+  deliverables Deliverable[]
+  invoices     Invoice[]
+  payments     Payment[]
+  expenses     Expense[]
+  attachments  Attachment[]
+  activities   Activity[]
+  inquiries    Inquiry[]
+
+  @@index([workspaceId, stage])
+  @@index([workspaceId, bookedOn])
+  @@index([brandId])
+}
+
+enum DeliverableType {
+  REEL
+  STORY
+  POST
+  CAROUSEL
+  VIDEO
+  SHORT
+  INTEGRATION
+  LIVESTREAM
+  TWEET
+  BLOG
+  UGC
+  EVENT
+  OTHER
+}
+
+enum DeliverableStatus {
+  NOT_STARTED
+  DRAFTING
+  SUBMITTED
+  CHANGES
+  APPROVED
+  LIVE
+}
+
+model Deliverable {
+  id          String            @id @default(cuid())
+  workspaceId String
+  dealId      String
+  type        DeliverableType
+  platform    Platform          @default(INSTAGRAM)
+  quantity    Int               @default(1)
+  title       String?
+  status      DeliverableStatus @default(NOT_STARTED)
+  draftDueOn  DateTime?         @db.Date
+  submittedOn DateTime?         @db.Date
+  approvedOn  DateTime?         @db.Date
+  goLiveOn    DateTime?         @db.Date
+  wentLiveOn  DateTime?         @db.Date
+  liveUrl     String?
+  notes       String?
+  sortOrder   Int               @default(0)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId])
+  @@index([workspaceId, status])
+}
+
+// ---------------------------------------------------------------- invoices
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  SENT
+  CANCELLED
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  workspaceId   String
+  dealId        String?
+  brandId       String // bill-to party
+  number        String? // assigned when issued; gapless per FY
+  fy            String // "2026-27"
+  seq           Int?
+  status        InvoiceStatus @default(DRAFT)
+  issueOn       DateTime      @db.Date
+  dueOn         DateTime?     @db.Date
+  supplyType    SupplyType
+  placeOfSupply String? // state code, "96" for exports
+  seller        Json? // snapshot of the workspace's details at issue time
+  buyer         Json? // snapshot of the bill-to party at issue time
+  taxable       Int
+  gstBps        Int           @default(1800)
+  cgst          Int           @default(0)
+  sgst          Int           @default(0)
+  igst          Int           @default(0)
+  total         Int
+  tdsBps        Int           @default(0)
+  tdsExpected   Int           @default(0)
+  /// Cache of Σ(received + TDS deducted) over payments; kept by recomputeInvoice().
+  settled       Int           @default(0)
+  /// Set when settled reaches the total (within ₹1).
+  paidAt        DateTime?
+  notes         String?
+  sentAt        DateTime?
+  sentTo        String?
+  cancelledAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  brand     Brand         @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  items     InvoiceItem[]
+  payments  Payment[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, status, paidAt])
+  @@index([workspaceId, issueOn])
+  @@index([dealId])
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  description String
+  sac         String?
+  quantity    Int     @default(1)
+  rate        Int // paise
+  amount      Int // paise
+  sortOrder   Int     @default(0)
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model InvoiceCounter {
+  workspaceId String
+  fy          String
+  lastSeq     Int       @default(0)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, fy])
+}
+
+// ---------------------------------------------------------------- payments
+
+enum PaymentMode {
+  BANK_TRANSFER
+  UPI
+  CHEQUE
+  CASH
+  PAYPAL
+  OTHER
+}
+
+enum TdsStatus {
+  NONE
+  PENDING
+  CONFIRMED
+  MISMATCH
+}
+
+model Payment {
+  id             String      @id @default(cuid())
+  workspaceId    String
+  dealId         String
+  invoiceId      String?
+  receivedOn     DateTime    @db.Date
+  amount         Int // credited to the bank, paise
+  tdsDeducted    Int         @default(0)
+  mode           PaymentMode @default(BANK_TRANSFER)
+  reference      String?
+  notes          String?
+  tdsStatus      TdsStatus   @default(NONE)
+  tdsConfirmedOn DateTime?   @db.Date
+  tdsCertificate Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  invoice   Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, receivedOn])
+  @@index([dealId])
+  @@index([invoiceId])
+}
+
+// ---------------------------------------------------------------- expenses
+
+enum ExpenseCategory {
+  EQUIPMENT
+  SOFTWARE
+  PRODUCTION
+  TRAVEL
+  TEAM
+  MARKETING
+  OFFICE
+  PROFESSIONAL
+  OTHER
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  workspaceId String
+  dealId      String?
+  spentOn     DateTime        @db.Date
+  category    ExpenseCategory @default(OTHER)
+  vendor      String
+  description String?
+  amount      Int // total paid incl. GST, paise
+  gstAmount   Int             @default(0) // GST inside `amount` (input credit)
+  createdAt   DateTime        @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, spentOn])
+}
+
+// --------------------------------------------------------------------- tax
+
+enum TaxKind {
+  GSTR1
+  GSTR3B
+  GST_PMT06
+  ADVANCE_TAX
+  ITR
+}
+
+/// A filed return or paid instalment. Deadlines themselves are computed.
+model TaxFiling {
+  id          String    @id @default(cuid())
+  workspaceId String
+  kind        TaxKind
+  period      String // "2026-10", "2026-27-Q2", "2026-27-I2", "2026-27"
+  dueOn       DateTime  @db.Date
+  filedOn     DateTime  @db.Date
+  reference   String? // ARN / challan number
+  amount      Int?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, kind, period])
+}
+
+model FyPlan {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  fy           String
+  estimatedTax Int       @default(0) // estimated income tax for the year, paise
+  presumptive  Boolean   @default(false)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, fy])
+}
+
+// ----------------------------------------------------------- notifications
+
+enum NotificationCategory {
+  OVERDUE
+  PAYMENT
+  TAX
+  CAMPAIGN
+}
+
+enum Severity {
+  INFO
+  WARN
+  CRITICAL
+}
+
+model Notification {
+  id          String               @id @default(cuid())
+  workspaceId String
+  key         String
+  category    NotificationCategory
+  kind        String
+  severity    Severity             @default(INFO)
+  title       String
+  detail      String?
+  subject     String? // brand or filing name shown in bold
+  href        String?
+  dueOn       DateTime?            @db.Date
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  readAt      DateTime?
+  resolvedAt  DateTime?
+  workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, key])
+  @@index([workspaceId, resolvedAt])
+}
+
+// -------------------------------------------------------------- affiliates
+
+enum AffiliateNetwork {
+  AMAZON
+  FLIPKART
+  MYNTRA
+  AJIO
+  NYKAA
+  EARNKARO
+  CUELINKS
+  WISHLINK
+  IMPACT
+  BRAND_DIRECT
+  OTHER
+}
+
+enum EarningStatus {
+  PENDING
+  APPROVED
+  PAID
+  REJECTED
+}
+
+model AffiliateProgram {
+  id              String           @id @default(cuid())
+  workspaceId     String
+  name            String
+  network         AffiliateNetwork @default(OTHER)
+  commission      String?
+  cookieDays      Int?
+  payoutThreshold Int?
+  payoutNote      String?
+  dashboardUrl    String?
+  notes           String?
+  archivedAt      DateTime?
+  createdAt       DateTime         @default(now())
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  links     AffiliateLink[]
+  earnings  AffiliateEarning[]
+
+  @@index([workspaceId])
+}
+
+model AffiliateLink {
+  id          String    @id @default(cuid())
+  workspaceId String
+  programId   String?
+  title       String
+  url         String
+  slug        String    @unique
+  couponCode  String?
+  clicks      Int       @default(0)
+  lastClickAt DateTime?
+  showOnPage  Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  program   AffiliateProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  days      LinkClickDay[]
+
+  @@index([workspaceId])
+}
+
+model LinkClickDay {
+  linkId String
+  day    DateTime      @db.Date
+  clicks Int           @default(0)
+  link   AffiliateLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@id([linkId, day])
+}
+
+model AffiliateEarning {
+  id          String           @id @default(cuid())
+  workspaceId String
+  programId   String
+  month       DateTime         @db.Date // first day of the month
+  amount      Int
+  orders      Int?
+  clicks      Int?
+  status      EarningStatus    @default(PENDING)
+  paidOn      DateTime?        @db.Date
+  notes       String?
+  createdAt   DateTime         @default(now())
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  program   AffiliateProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, month])
+}
+
+// --------------------------------------------------------------- media kit
+
+model SocialProfile {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  platform      Platform
+  handle        String
+  url           String?
+  followers     Int?
+  avgViews      Int?
+  engagementBps Int?
+  sortOrder     Int       @default(0)
+  updatedAt     DateTime  @updatedAt
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model RateCardItem {
+  id          String    @id @default(cuid())
+  workspaceId String
+  title       String
+  platform    Platform?
+  price       Int // starting price, paise
+  note        String?
+  sortOrder   Int       @default(0)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+enum InquiryStatus {
+  NEW
+  CONVERTED
+  ARCHIVED
+}
+
+model Inquiry {
+  id          String        @id @default(cuid())
+  workspaceId String
+  name        String
+  email       String
+  company     String
+  budget      String?
+  message     String
+  status      InquiryStatus @default(NEW)
+  dealId      String?
+  ipHash      String?
+  createdAt   DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+// ------------------------------------------------------- files and history
+
+model Attachment {
+  id          String    @id @default(cuid())
+  workspaceId String
+  dealId      String?
+  name        String
+  path        String    @unique
+  size        Int
+  mime        String
+  uploadedBy  String?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, dealId])
+}
+
+model Activity {
+  id          String    @id @default(cuid())
+  workspaceId String
+  dealId      String?
+  actor       String?
+  type        String
+  message     String
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([dealId, createdAt])
+}
