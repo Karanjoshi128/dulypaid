@@ -1,0 +1,40 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { subscriptionFields, verifyWebhookSignature, type RzpSubscription } from "@/lib/server/razorpay";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Razorpay webhook. Configure in the Razorpay dashboard with the events
+ * subscription.activated, .charged, .pending, .halted, .cancelled, .completed
+ * and .updated, and the same secret as RAZORPAY_WEBHOOK_SECRET.
+ * Every event carries the full subscription, so handling is idempotent.
+ */
+export async function POST(req: NextRequest) {
+  const raw = await req.text();
+  if (!verifyWebhookSignature(raw, req.headers.get("x-razorpay-signature"))) {
+    return NextResponse.json({ error: "Bad signature" }, { status: 400 });
+  }
+  let event: { event?: string; payload?: { subscription?: { entity?: RzpSubscription } } };
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "Bad JSON" }, { status: 400 });
+  }
+  const sub = event.payload?.subscription?.entity;
+  if (!event.event?.startsWith("subscription.") || !sub?.id) {
+    return NextResponse.json({ ok: true, ignored: event.event ?? "unknown" });
+  }
+
+  const ws =
+    (await prisma.workspace.findUnique({ where: { razorpaySubscriptionId: sub.id }, select: { id: true } })) ??
+    (sub.notes?.workspaceId
+      ? await prisma.workspace.findUnique({ where: { id: sub.notes.workspaceId }, select: { id: true } })
+      : null);
+  if (!ws) {
+    console.warn("[billing/webhook] no workspace for", sub.id);
+    return NextResponse.json({ ok: true, unmatched: true });
+  }
+  await prisma.workspace.update({ where: { id: ws.id }, data: subscriptionFields(sub) });
+  return NextResponse.json({ ok: true });
+}

@@ -7,6 +7,8 @@ import { deadlinesBetween, type TaxSettings } from "@/lib/tax-calendar";
 import { deliverableLabel } from "@/lib/labels";
 
 const SYNC_EVERY_MS = 10 * 60 * 1000;
+/** Notifications created outside the reminders engine. */
+const MANUAL_KEY = /^inquiry:/;
 /** Deadlines missed this long ago stop nagging (they were likely filed elsewhere). */
 const LATE_LOOKBACK_DAYS = 60;
 
@@ -158,7 +160,7 @@ export async function syncNotifications(ws: Workspace, today = todayISO()): Prom
   const reminders = await activeReminders(ws, today);
   const existing = await prisma.notification.findMany({
     where: { workspaceId: ws.id },
-    select: { id: true, key: true, resolvedAt: true, title: true, detail: true, severity: true },
+    select: { id: true, key: true, resolvedAt: true, readAt: true, title: true, detail: true, severity: true },
   });
   const byKey = new Map(existing.map((n) => [n.key, n]));
   const live = new Set(reminders.map((r) => r.key));
@@ -191,7 +193,15 @@ export async function syncNotifications(ws: Workspace, today = todayISO()): Prom
       ops.push(prisma.notification.update({ where: { id: prev.id }, data }));
     }
   }
-  const stale = existing.filter((n) => !n.resolvedAt && !live.has(n.key)).map((n) => n.id);
+  // Engine keys resolve when their condition clears; manual ones (inquiries) stay until read.
+  const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+  const stale = existing
+    .filter((n) =>
+      !n.resolvedAt && MANUAL_KEY.test(n.key)
+        ? Boolean(n.readAt && n.readAt.getTime() < weekAgo)
+        : !n.resolvedAt && !live.has(n.key),
+    )
+    .map((n) => n.id);
   if (stale.length) {
     ops.push(
       prisma.notification.updateMany({ where: { id: { in: stale } }, data: { resolvedAt: now } }),

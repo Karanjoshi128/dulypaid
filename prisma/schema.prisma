@@ -309,7 +309,7 @@ model Deal {
   updatedAt        DateTime      @updatedAt
 
   workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  brand        Brand         @relation("DealBrand", fields: [brandId], references: [id], onDelete: Restrict)
+  brand        Brand         @relation("DealBrand", fields: [brandId], references: [id], onDelete: NoAction)
   billTo       Brand?        @relation("DealBillTo", fields: [billToId], references: [id], onDelete: SetNull)
   deliverables Deliverable[]
   invoices     Invoice[]
@@ -421,7 +421,7 @@ model Invoice {
 
   workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   deal      Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  brand     Brand         @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  brand     Brand         @relation(fields: [brandId], references: [id], onDelete: NoAction)
   items     InvoiceItem[]
   payments  Payment[]
 
