@@ -118,12 +118,15 @@ export function FilterTabs({
   param = "status",
   basePath,
   keep,
+  defaultValue = "all",
 }: {
   tabs: { value: string; label: string; count?: number; tone?: "late" | "due" }[];
   current: string;
   param?: string;
   basePath: string;
   keep?: Record<string, string | undefined>;
+  /** The tab shown when the URL has no param. */
+  defaultValue?: string;
 }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
@@ -131,7 +134,7 @@ export function FilterTabs({
         {tabs.map((t) => {
           const qs = new URLSearchParams();
           for (const [k, v] of Object.entries(keep ?? {})) if (v) qs.set(k, v);
-          if (t.value !== "all") qs.set(param, t.value);
+          if (t.value !== defaultValue) qs.set(param, t.value);
           const href = qs.toString() ? `${basePath}?${qs}` : basePath;
           const active = current === t.value;
           return (
@@ -166,5 +169,24 @@ export function FilterTabs({
         })}
       </nav>
     </div>
+  );
+}
+
+/** Just the financial-year picker, kept in the URL. */
+export function FyPicker({ fys, current, className }: { fys: string[]; current: string; className?: string }) {
+  const { set } = useParamSetter();
+  return (
+    <NativeSelect
+      aria-label="Financial year"
+      className={cn("w-[8.5rem] shrink-0", className)}
+      value={current}
+      onChange={(e) => set({ fy: e.target.value })}
+    >
+      {fys.map((fy) => (
+        <option key={fy} value={fy}>
+          FY {fy}
+        </option>
+      ))}
+    </NativeSelect>
   );
 }

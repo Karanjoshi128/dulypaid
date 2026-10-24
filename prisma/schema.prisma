@@ -163,6 +163,8 @@ model Workspace {
   cancelAtPeriodEnd      Boolean   @default(false)
 
   notificationsSyncedAt DateTime?
+  /// Last run of the daily job (reminders + digests) for this workspace.
+  dailyJobAt            DateTime?
   onboardedAt           DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt

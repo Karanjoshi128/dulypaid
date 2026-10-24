@@ -61,6 +61,8 @@
   --color-late-ink: var(--late-ink);
   --color-sent: var(--sent);
   --color-sent-ink: var(--sent-ink);
+  --color-tax: var(--tax);
+  --color-tax-ink: var(--tax-ink);
   --color-chart-ink: var(--chart-ink);
 
   --radius-sm: calc(var(--radius) * 0.6);
@@ -142,6 +144,8 @@
   --late-ink: #b42a1c;
   --sent: #3768d8;
   --sent-ink: #2550b5;
+  --tax: #7b4fd1;
+  --tax-ink: #5d36b5;
 
   /* Validated with the dataviz palette checker against the card surface. */
   --chart-ink: #3768d8;
@@ -198,6 +202,8 @@
   --late-ink: #ff8f80;
   --sent: #5b86ee;
   --sent-ink: #9db8ff;
+  --tax: #a184f0;
+  --tax-ink: #c4b0ff;
 
   --chart-ink: #5b82e6;
   --chart-1: #efebe3;

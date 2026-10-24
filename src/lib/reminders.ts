@@ -111,7 +111,7 @@ export function computeReminders(input: ReminderInput): Reminder[] {
         subject: inv.brandName,
         title: `Payment overdue by ${plural(late, "day")}`,
         detail: `${ref}${formatINR(outstanding)} outstanding · was due ${formatDay(inv.dueOn)}${
-          interest > 0 ? ` · MSME interest so far ${formatINR(interest)}` : ""
+          interest >= 100 ? ` · MSME interest so far ${formatINR(Math.round(interest / 100) * 100)}` : ""
         }`,
         href,
         dueOn: inv.dueOn,
