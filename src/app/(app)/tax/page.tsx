@@ -331,7 +331,10 @@ function AdvanceTab({
   canTax: boolean;
   tracked: boolean;
 }) {
-  let paidSoFar = 0;
+  // Cumulative amount paid up to and including each instalment.
+  const paidBy = deadlines.map((_, i) =>
+    deadlines.slice(0, i + 1).reduce((s, x) => s + (filed.get(`${x.kind}:${x.period}`)?.amount ?? 0), 0),
+  );
   return (
     <div className="space-y-4">
       <Section title="Your estimate" description="Advance tax applies when your tax for the year, after TDS, is ₹10,000 or more.">
@@ -340,11 +343,10 @@ function AdvanceTab({
       {!tracked && <p className="text-muted-foreground text-sm">Advance-tax reminders are off in Settings.</p>}
       <div className="bg-card overflow-hidden rounded-2xl border">
         <ul className="divide-y">
-          {deadlines.map((d) => {
+          {deadlines.map((d, i) => {
             const f = filed.get(`${d.kind}:${d.period}`);
-            paidSoFar += f?.amount ?? 0;
             const due = applyBps(estimate, d.cumulativeBps ?? 10_000);
-            const short = Math.max(0, due - paidSoFar);
+            const short = Math.max(0, due - paidBy[i]);
             const isLate = !f && d.dueOn < today;
             return (
               <li key={d.period} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4", isLate && "bg-late/[0.035]")}>

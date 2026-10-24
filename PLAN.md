@@ -3,6 +3,18 @@
 > Working name **Bahi** (बही, the red ledger book Indian businesses keep their accounts in).
 > The name lives in one constant (`src/lib/brand.ts`), so renaming is a one-line change.
 
+## Build status (25 Oct 2026)
+
+All phases P0-P16 below are built. Each one was checked with a typecheck, lint, 47 unit tests, a
+production build, screenshots at 390px and 1440px (light and dark), and scripted browser flows. The
+flows were: onboarding; deal → invoice → payment → auto-close; inquiry → inbound deal; link click
+counting; mark filed; team invite and accept; workspace delete.
+
+These parts are built but couldn't be exercised end to end without live keys: Supabase email-code
+sign-in, Resend sending (digests, invoice email, nudges, invites), Supabase Storage uploads, Razorpay
+checkout and webhook, and AI brief import. Each is behind a feature check and fails safe when its key
+is missing. SETUP.md lists the keys.
+
 This is the build plan. It records what the research found, what gets built, how the money
 math works, and how every piece is verified before handover.
 

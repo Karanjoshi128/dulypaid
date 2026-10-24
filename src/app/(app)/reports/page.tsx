@@ -46,7 +46,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   ]);
 
   const invoicedTaxable = invoices.reduce((s, i) => s + i.taxable, 0);
-  const gstCollected = invoices.reduce((s, i) => s + i.cgst + i.sgst + i.igst, 0);
   const barterValue = barter.reduce((s, d) => s + d.amount, 0);
   const affiliate = earnings.reduce((s, e) => s + e.amount, 0);
   const gross = invoicedTaxable + barterValue + affiliate;

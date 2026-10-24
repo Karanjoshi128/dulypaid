@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { acceptInvite } from "@/app/onboarding/actions";
 
 export function AcceptInviteButton({ token }: { token: string }) {
   const [pending, start] = useTransition();
+  const router = useRouter();
   return (
     <Button
       size="xl"
@@ -17,7 +19,8 @@ export function AcceptInviteButton({ token }: { token: string }) {
         start(async () => {
           const res = await acceptInvite(token);
           if (!res.ok) return void toast.error(res.error);
-          window.location.href = "/dashboard";
+          router.push("/dashboard");
+          router.refresh();
         })
       }
     >

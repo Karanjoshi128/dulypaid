@@ -5,21 +5,19 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { runAction } from "@/lib/action";
 import { actorName, UserError } from "@/lib/auth";
-import { addDays, fyOf, isoToDate, todayISO } from "@/lib/dates";
+import { addDays, dateToISO, diffDays, fyOf, isoToDate, todayISO } from "@/lib/dates";
 import { invoiceTotals } from "@/lib/finance";
 import { supplyTypeFor, OUTSIDE_INDIA } from "@/lib/gst";
-import { formatINR } from "@/lib/money";
+import { formatINR, MAX_PAISE } from "@/lib/money";
 import { bps, id, isoDate, optIsoDate, optText, paise, stateCode } from "@/lib/validation";
 import { logActivity } from "@/lib/server/deal-ops";
 import { touchReminders } from "@/lib/server/notifications";
 import { assertCanIssueInvoice, assertFeature } from "@/lib/server/plan";
 import {
-  assignNumber,
-  buyerSnapshot,
   ensureEditable,
+  issueInTx,
   issueProblems,
   loadInvoiceDoc,
-  sellerSnapshot,
   withCounterRetry,
 } from "@/lib/server/invoices";
 import { invoiceFileName, renderInvoicePdf } from "@/lib/server/invoice-pdf";
@@ -74,8 +72,8 @@ export async function saveInvoice(raw: InvoiceInput) {
     const items = v.items.map((it, i) => ({ ...it, amount: it.rate * it.quantity, sortOrder: i }));
     const taxable = items.reduce((s, it) => s + it.amount, 0);
     if (taxable <= 0) throw new UserError("The invoice total must be more than zero.");
-    if (taxable > 2_000_000_000) throw new UserError("Invoices above ₹2 crore aren't supported yet.");
     const t = invoiceTotals(taxable, v.gstBps, supply, v.tdsBps);
+    if (t.total > MAX_PAISE) throw new UserError("Invoices above ₹2 crore (including GST) aren't supported yet.");
 
     if (v.issue) {
       const problems = issueProblems(ws, brand, supply);
@@ -105,22 +103,20 @@ export async function saveInvoice(raw: InvoiceInput) {
     const result = await withCounterRetry(async (tx) => {
       let invoiceId: string;
       if (v.id) {
-        const prev = await tx.invoice.findFirst({ where: { id: v.id, workspaceId: ws.id } });
-        if (!prev) throw new UserError("That invoice no longer exists.");
-        ensureEditable(prev);
+        // Guarded on DRAFT, so an invoice issued in another tab is never rewritten.
+        const edited = await tx.invoice.updateMany({ where: { id: v.id, workspaceId: ws.id, status: "DRAFT" }, data });
+        if (edited.count !== 1) {
+          throw new UserError("This invoice was issued or removed in the meantime. Refresh to see it.");
+        }
         await tx.invoiceItem.deleteMany({ where: { invoiceId: v.id } });
-        await tx.invoice.update({ where: { id: v.id }, data: { ...data, items: { create: items } } });
+        await tx.invoiceItem.createMany({ data: items.map((it) => ({ ...it, invoiceId: v.id! })) });
         invoiceId = v.id;
       } else {
         invoiceId = (await tx.invoice.create({ data: { ...data, workspaceId: ws.id, items: { create: items } } })).id;
       }
       let number: string | null = null;
       if (v.issue) {
-        number = await assignNumber(tx, ws, { id: invoiceId, issueOn: data.issueOn });
-        await tx.invoice.update({
-          where: { id: invoiceId },
-          data: { status: "ISSUED", seller: { ...sellerSnapshot(ws) }, buyer: { ...buyerSnapshot(brand) } },
-        });
+        number = await issueInTx(tx, ws, invoiceId, data.issueOn, brand);
         if (data.dealId) {
           await logActivity(tx, {
             workspaceId: ws.id,
@@ -152,14 +148,19 @@ export async function issueDraft(invoiceId: string) {
     if (problems.length) throw new UserError(problems.join(" "));
     await assertCanIssueInvoice(ws);
     const number = await withCounterRetry(async (tx) => {
-      // The FY follows the issue date; issuing a stale draft dates it today.
-      const issueOn = inv.issueOn < isoToDate(addDays(todayISO(), -30)) ? isoToDate(todayISO()) : inv.issueOn;
-      if (issueOn !== inv.issueOn) await tx.invoice.update({ where: { id: inv.id }, data: { issueOn } });
-      const n = await assignNumber(tx, ws, { id: inv.id, issueOn });
-      await tx.invoice.update({
-        where: { id: inv.id },
-        data: { status: "ISSUED", seller: { ...sellerSnapshot(ws) }, buyer: { ...buyerSnapshot(inv.brand) } },
-      });
+      // The FY follows the issue date; a stale draft is dated today, and its
+      // due date moves by the same number of days so the terms still hold.
+      const today = todayISO();
+      const stale = dateToISO(inv.issueOn) < addDays(today, -30);
+      const issueOn = stale ? isoToDate(today) : inv.issueOn;
+      if (stale) {
+        const shift = diffDays(today, dateToISO(inv.issueOn));
+        await tx.invoice.updateMany({
+          where: { id: inv.id, status: "DRAFT" },
+          data: { issueOn, fy: fyOf(today), dueOn: inv.dueOn ? isoToDate(addDays(dateToISO(inv.dueOn), shift)) : null },
+        });
+      }
+      const n = await issueInTx(tx, ws, inv.id, issueOn, inv.brand);
       if (inv.dealId) {
         await logActivity(tx, {
           workspaceId: ws.id,

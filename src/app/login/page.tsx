@@ -5,6 +5,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { LoginForm, type LoginMode } from "@/components/login-form";
 import { getAuthEmail } from "@/lib/auth";
 import { devAuthEnabled, features } from "@/lib/env";
+import { safeNext } from "@/lib/safe-next";
 
 export const metadata: Metadata = { title: "Sign in" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const { next, error } = await searchParams;
-  if (await getAuthEmail()) redirect(next?.startsWith("/") ? next : "/dashboard");
+  if (await getAuthEmail()) redirect(safeNext(next));
 
   const mode: LoginMode = features.supabase() ? "supabase" : devAuthEnabled() ? "dev" : "unconfigured";
 

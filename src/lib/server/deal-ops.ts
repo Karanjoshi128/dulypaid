@@ -23,6 +23,10 @@ export async function logActivity(
 
 /** Re-derives an invoice's settled amount and paid date from its payments. */
 export async function recomputeInvoice(tx: Tx, invoiceId: string): Promise<void> {
+  // Take the invoice's row lock before reading payments: a concurrent payment
+  // on the same invoice then waits, and its own sum includes this one's.
+  const locked = await tx.invoice.updateMany({ where: { id: invoiceId }, data: { updatedAt: new Date() } });
+  if (!locked.count) return;
   const inv = await tx.invoice.findUnique({
     where: { id: invoiceId },
     select: { total: true, paidAt: true, payments: { select: { amount: true, tdsDeducted: true } } },
@@ -59,6 +63,10 @@ export async function syncDealStage(tx: Tx, dealId: string, actor?: string | nul
   const allPaid = deal.invoices.length > 0 && deal.invoices.every((i) => i.paidAt);
 
   let next: DealStage | null = null;
+  // A closed deal with money still owed (a payment was removed) reopens.
+  if (deal.stage === "CLOSED" && deal.invoices.some((i) => !i.paidAt)) {
+    next = allLive || statuses.length === 0 ? "DELIVERED" : started ? "IN_PRODUCTION" : "CONFIRMED";
+  }
   if (deal.stage === "CONFIRMED" && started && !allLive) next = "IN_PRODUCTION";
   if ((deal.stage === "CONFIRMED" || deal.stage === "IN_PRODUCTION") && allLive) next = "DELIVERED";
   const effective = next ?? deal.stage;
@@ -66,6 +74,7 @@ export async function syncDealStage(tx: Tx, dealId: string, actor?: string | nul
     next = "CLOSED";
   }
   if (!next || next === deal.stage) return null;
+  const reopened = deal.stage === "CLOSED";
 
   await tx.deal.update({
     where: { id: deal.id },
@@ -76,7 +85,7 @@ export async function syncDealStage(tx: Tx, dealId: string, actor?: string | nul
     dealId: deal.id,
     actor,
     type: "stage",
-    message: `Moved to ${STAGE_LABEL[next]} automatically`,
+    message: reopened ? `Reopened as ${STAGE_LABEL[next]}: money is owed again` : `Moved to ${STAGE_LABEL[next]} automatically`,
   });
   return next;
 }

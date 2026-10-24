@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { subscriptionFields, verifyWebhookSignature, type RzpSubscription } from "@/lib/server/razorpay";
+import { fetchSubscription, subscriptionFields, verifyWebhookSignature, type RzpSubscription } from "@/lib/server/razorpay";
 
 export const dynamic = "force-dynamic";
 
@@ -26,15 +26,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ignored: event.event ?? "unknown" });
   }
 
-  const ws =
-    (await prisma.workspace.findUnique({ where: { razorpaySubscriptionId: sub.id }, select: { id: true } })) ??
-    (sub.notes?.workspaceId
-      ? await prisma.workspace.findUnique({ where: { id: sub.notes.workspaceId }, select: { id: true } })
-      : null);
-  if (!ws) {
-    console.warn("[billing/webhook] no workspace for", sub.id);
-    return NextResponse.json({ ok: true, unmatched: true });
+  // Only the workspace's current subscription may change it. An event for an
+  // older subscription (cancelled, then re-subscribed) is ignored. The notes
+  // fallback applies only while the workspace has no subscription on record.
+  let ws = await prisma.workspace.findUnique({ where: { razorpaySubscriptionId: sub.id }, select: { id: true } });
+  if (!ws && sub.notes?.workspaceId) {
+    const candidate = await prisma.workspace.findUnique({
+      where: { id: sub.notes.workspaceId },
+      select: { id: true, razorpaySubscriptionId: true },
+    });
+    if (candidate && !candidate.razorpaySubscriptionId) ws = { id: candidate.id };
   }
-  await prisma.workspace.update({ where: { id: ws.id }, data: subscriptionFields(sub) });
+  if (!ws) {
+    console.warn("[billing/webhook] ignoring event for a subscription that isn't current:", sub.id);
+    return NextResponse.json({ ok: true, ignored: "not current" });
+  }
+  // Events can arrive late or out of order: trust Razorpay's current state.
+  const fresh = await fetchSubscription(sub.id).catch(() => sub);
+  await prisma.workspace.update({ where: { id: ws.id }, data: subscriptionFields(fresh) });
   return NextResponse.json({ ok: true });
 }

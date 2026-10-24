@@ -88,6 +88,25 @@ export async function assignNumber(tx: Tx, ws: Workspace, invoice: Pick<Invoice,
   return number;
 }
 
+/**
+ * Issues a draft inside a transaction. The guarded flip from DRAFT takes the
+ * row lock first, so a second concurrent issue waits, then finds no draft and
+ * stops before it can consume a number.
+ */
+export async function issueInTx(tx: Tx, ws: Workspace, invoiceId: string, issueOn: Date, brand: Brand): Promise<string> {
+  const flipped = await tx.invoice.updateMany({
+    where: { id: invoiceId, workspaceId: ws.id, status: "DRAFT" },
+    data: { status: "ISSUED", issuedAt: new Date() },
+  });
+  if (flipped.count !== 1) throw new UserError("This invoice has already been issued.");
+  const number = await assignNumber(tx, ws, { id: invoiceId, issueOn });
+  await tx.invoice.update({
+    where: { id: invoiceId },
+    data: { seller: { ...sellerSnapshot(ws) }, buyer: { ...buyerSnapshot(brand) } },
+  });
+  return number;
+}
+
 /** Runs a transaction, retrying once if two issues race on a new counter row. */
 export async function withCounterRetry<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
   try {

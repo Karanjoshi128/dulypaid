@@ -8,15 +8,13 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { devSignIn } from "@/app/login/actions";
+import { safeNext } from "@/lib/safe-next";
 
 // Supabase allows one code per email every 60 seconds by default.
 const RESEND_COOLDOWN_S = 60;
 
 export type LoginMode = "supabase" | "dev" | "unconfigured";
 
-function safeNext(next: string | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-}
 
 /**
  * Passwordless sign-in with an emailed one-time code. A code, not a magic

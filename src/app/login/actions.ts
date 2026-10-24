@@ -6,6 +6,7 @@ import { z } from "zod";
 import { DEV_EMAIL_COOKIE } from "@/lib/auth";
 import { devAuthEnabled } from "@/lib/env";
 import type { ActionResult } from "@/lib/action-result";
+import { safeNext } from "@/lib/safe-next";
 
 /** Local development only: sign in as any email without Supabase. */
 export async function devSignIn(email: string, next: string): Promise<ActionResult | void> {
@@ -18,5 +19,5 @@ export async function devSignIn(email: string, next: string): Promise<ActionResu
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  redirect(safeNext(next));
 }

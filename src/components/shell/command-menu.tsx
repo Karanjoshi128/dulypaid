@@ -80,15 +80,13 @@ export function CommandMenu({ canWrite }: { canWrite: boolean }) {
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) {
-      setHits([]);
-      return;
-    }
+    if (q.length < 2) return;
     const t = setTimeout(() => {
       start(async () => setHits(await searchEverything(q)));
     }, 180);
     return () => clearTimeout(t);
   }, [query]);
+  const shownHits = query.trim().length >= 2 ? hits : [];
 
   return (
     <>
@@ -137,9 +135,9 @@ export function CommandMenu({ canWrite }: { canWrite: boolean }) {
             <Command.List className="max-h-[min(60vh,26rem)] overflow-y-auto overscroll-contain py-1">
               <Command.Empty className="text-muted-foreground py-10 text-center text-sm">Nothing matches that.</Command.Empty>
 
-              {hits.length > 0 && (
+              {shownHits.length > 0 && (
                 <Command.Group heading="Results" className={groupClass}>
-                  {hits.map((h) => {
+                  {shownHits.map((h) => {
                     const Icon = HIT_ICON[h.kind];
                     return (
                       <Command.Item

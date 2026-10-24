@@ -12,18 +12,18 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <Logo size={26} />
         </Link>
         <nav aria-label="Site" className="text-muted-foreground hidden items-center gap-6 text-sm md:flex">
-          <a href="/#features" className="hover:text-foreground transition-colors">
+          <Link href="/#features" className="hover:text-foreground transition-colors">
             Features
-          </a>
-          <a href="/#india" className="hover:text-foreground transition-colors">
+          </Link>
+          <Link href="/#india" className="hover:text-foreground transition-colors">
             Tax rules
-          </a>
-          <a href="/#pricing" className="hover:text-foreground transition-colors">
+          </Link>
+          <Link href="/#pricing" className="hover:text-foreground transition-colors">
             Pricing
-          </a>
-          <a href="/#faq" className="hover:text-foreground transition-colors">
+          </Link>
+          <Link href="/#faq" className="hover:text-foreground transition-colors">
             FAQ
-          </a>
+          </Link>
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
           <ThemeToggle className="hidden sm:grid" />
@@ -59,14 +59,14 @@ export function SiteFooter() {
           <div className="label-caps mb-3">Product</div>
           <ul className="text-muted-foreground space-y-2 text-sm">
             <li>
-              <a href="/#features" className="hover:text-foreground">
+              <Link href="/#features" className="hover:text-foreground">
                 Features
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#pricing" className="hover:text-foreground">
+              <Link href="/#pricing" className="hover:text-foreground">
                 Pricing
-              </a>
+              </Link>
             </li>
             <li>
               <Link href="/login" className="hover:text-foreground">

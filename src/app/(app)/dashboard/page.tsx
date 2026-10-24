@@ -49,11 +49,14 @@ export default async function DashboardPage() {
 
   const [deals, attention, invoicesFy, paymentsFy, upcomingDeliverables, dueInvoices, filings, counts] = await Promise.all([
     listDeals(ws.id, ws.reminderLeadDays, { fy }),
-    prisma.notification.findMany({
-      where: { workspaceId: ws.id, resolvedAt: null, severity: { in: ["CRITICAL", "WARN"] } },
-      orderBy: [{ severity: "asc" }, { dueOn: "asc" }],
-      take: 6,
-    }),
+    prisma.notification
+      .findMany({
+        where: { workspaceId: ws.id, resolvedAt: null, severity: { in: ["CRITICAL", "WARN"] } },
+        orderBy: { dueOn: "asc" },
+        take: 30,
+      })
+      // Postgres sorts the enum in declaration order (INFO, WARN, CRITICAL): rank here instead.
+      .then((list) => list.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "CRITICAL" ? -1 : 1)).slice(0, 6)),
     prisma.invoice.findMany({ where: { workspaceId: ws.id, status: { in: ["ISSUED", "SENT"] }, issueOn: inFy }, select: { issueOn: true, total: true } }),
     prisma.payment.findMany({ where: { workspaceId: ws.id, receivedOn: inFy }, select: { receivedOn: true, amount: true, tdsDeducted: true } }),
     prisma.deliverable.findMany({

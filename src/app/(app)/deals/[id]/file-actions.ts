@@ -35,7 +35,10 @@ export async function createUpload(dealId: string, raw: z.input<typeof fileMeta>
 
 export async function confirmUpload(dealId: string, path: string, raw: z.input<typeof fileMeta>) {
   return runAction("write", async (ctx) => {
+    assertFeature(ctx.workspace, "attachments");
     const meta = fileMeta.parse(raw);
+    const deal = await prisma.deal.findFirst({ where: { id: dealId, workspaceId: ctx.workspaceId }, select: { id: true } });
+    if (!deal) throw new UserError("That deal no longer exists.");
     if (!path.startsWith(`${ctx.workspaceId}/${dealId}/`)) throw new UserError("That upload doesn't belong here.");
     const { data } = await createServiceClient().storage.from(BUCKET).list(`${ctx.workspaceId}/${dealId}`, {
       search: path.split("/").pop(),

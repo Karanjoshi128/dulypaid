@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, Check, ChevronsUpDown, Menu, Plus } from "lucide-react";
 import { navItems, isActive } from "@/components/nav-items";
 import { Logo, LogoMark } from "@/components/brand/logo";
@@ -56,6 +56,7 @@ function MobileNav({ shell }: { shell: ShellData }) {
 
 function WorkspaceSwitcher({ shell }: { shell: ShellData }) {
   const [pending, start] = useTransition();
+  const router = useRouter();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="hover:bg-accent aria-expanded:bg-accent flex h-8 max-w-[11rem] min-w-0 items-center gap-1.5 rounded-lg px-2 text-[0.8125rem] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:max-w-56">
@@ -76,7 +77,8 @@ function WorkspaceSwitcher({ shell }: { shell: ShellData }) {
                 w.id !== shell.workspace.id &&
                 start(async () => {
                   await switchWorkspace(w.id);
-                  window.location.href = "/dashboard";
+                  router.push("/dashboard");
+                  router.refresh();
                 })
               }
             >

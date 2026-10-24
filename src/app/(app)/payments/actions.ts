@@ -58,10 +58,12 @@ export async function savePayment(raw: PaymentInput) {
 
     await prisma.$transaction(async (tx) => {
       let previousInvoice: string | null = null;
+      let previousDeal: string | null = null;
       if (v.id) {
         const prev = await tx.payment.findFirst({ where: { id: v.id, workspaceId: ctx.workspaceId } });
         if (!prev) throw new UserError("That payment no longer exists.");
         previousInvoice = prev.invoiceId;
+        previousDeal = prev.dealId;
         // Changing the TDS amount re-opens its confirmation.
         const tdsStatus =
           v.tdsDeducted <= 0
@@ -87,6 +89,7 @@ export async function savePayment(raw: PaymentInput) {
         }`,
       });
       await syncDealStage(tx, v.dealId, actorName(ctx));
+      if (previousDeal && previousDeal !== v.dealId) await syncDealStage(tx, previousDeal, actorName(ctx));
     });
 
     await touchReminders(ctx.workspaceId);
@@ -111,6 +114,7 @@ export async function deletePayment(paymentId: string) {
         type: "payment",
         message: `Removed a payment of ${formatINR(p.amount)}`,
       });
+      await syncDealStage(tx, p.dealId, actorName(ctx));
     });
     await touchReminders(ctx.workspaceId);
     revalidatePath("/payments");

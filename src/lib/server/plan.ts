@@ -25,8 +25,9 @@ const UPGRADE = "Upgrade to Pro in Settings → Billing to lift this limit.";
 export async function assertCanAddDeal(ws: Workspace): Promise<void> {
   const limit = getLimits(ws).activeDeals;
   if (!Number.isFinite(limit)) return;
+  // Inbound leads (e.g. media-kit inquiries) don't count until you work on them.
   const active = await prisma.deal.count({
-    where: { workspaceId: ws.id, stage: { notIn: ["CLOSED", "LOST"] } },
+    where: { workspaceId: ws.id, stage: { notIn: ["CLOSED", "LOST", "INBOUND"] } },
   });
   if (active >= limit) {
     throw new UserError(`The Free plan tracks ${limit} open deals at a time. Close or archive one, or upgrade. ${UPGRADE}`);
@@ -36,13 +37,10 @@ export async function assertCanAddDeal(ws: Workspace): Promise<void> {
 export async function assertCanIssueInvoice(ws: Workspace): Promise<void> {
   const limit = getLimits(ws).invoicesPerMonth;
   if (!Number.isFinite(limit)) return;
+  // Counted by when it was issued, so backdating the invoice date doesn't dodge the limit.
   const month = todayISO().slice(0, 7);
   const count = await prisma.invoice.count({
-    where: {
-      workspaceId: ws.id,
-      number: { not: null },
-      issueOn: { gte: new Date(`${month}-01T00:00:00Z`) },
-    },
+    where: { workspaceId: ws.id, issuedAt: { gte: new Date(`${month}-01T00:00:00+05:30`) } },
   });
   if (count >= limit) throw new UserError(`The Free plan issues ${limit} invoices a month. ${UPGRADE}`);
 }

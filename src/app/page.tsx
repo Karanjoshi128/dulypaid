@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { DealCalculator } from "@/components/marketing/deal-calculator";
 import { Spotlight } from "@/components/fx/spotlight";
-import { getAuthEmail } from "@/lib/auth";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
 import { features } from "@/lib/env";
 import { LIMITS, PRICES } from "@/lib/plans";
@@ -116,9 +115,10 @@ const FAQ = [
   ],
 ];
 
-export default async function HomePage() {
-  const signedIn = Boolean(await getAuthEmail());
-  const primary = signedIn ? { href: "/dashboard", label: "Open your dashboard" } : { href: "/login", label: "Start free" };
+export default function HomePage() {
+  // Static for speed and SEO; /login sends signed-in visitors straight to the app.
+  const signedIn = false;
+  const primary = { href: "/login", label: "Start free" };
   const billingLive = features.billing();
 
   return (

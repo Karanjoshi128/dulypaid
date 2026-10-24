@@ -391,6 +391,7 @@ model Invoice {
   dealId        String?
   brandId       String // bill-to party
   number        String? // assigned when issued; gapless per FY
+  issuedAt      DateTime? // when it was issued (plan limits count this, not the invoice date)
   fy            String // "2026-27"
   seq           Int?
   status        InvoiceStatus @default(DRAFT)

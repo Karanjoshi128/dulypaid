@@ -529,6 +529,7 @@ export function RevokeInviteButton({ id }: { id: string }) {
 // -------------------------------------------------------------------- data
 
 export function DangerZone({ handle, isOwner, canLeave }: { handle: string; isOwner: boolean; canLeave: boolean }) {
+  const router = useRouter();
   const [confirmText, setConfirmText] = useState("");
   const [pending, start] = useTransition();
   return (
@@ -549,7 +550,8 @@ export function DangerZone({ handle, isOwner, canLeave }: { handle: string; isOw
                 start(async () => {
                   const res = await leaveWorkspace();
                   if (!res.ok) return void toast.error(res.error);
-                  window.location.href = "/dashboard";
+                  router.push("/dashboard");
+                  router.refresh();
                 })
               }
             >
@@ -574,7 +576,8 @@ export function DangerZone({ handle, isOwner, canLeave }: { handle: string; isOw
                   start(async () => {
                     const res = await deleteWorkspace(confirmText);
                     if (!res.ok) return void toast.error(res.error);
-                    window.location.href = "/dashboard";
+                    router.push("/dashboard");
+                    router.refresh();
                   })
                 }
               >

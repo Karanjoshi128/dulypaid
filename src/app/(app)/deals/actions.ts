@@ -175,6 +175,7 @@ export async function setDealStage(dealId: string, stage: string, lostReason?: s
     const deal = await prisma.deal.findFirst({ where: { id: dealId, workspaceId: ctx.workspaceId } });
     if (!deal) throw new UserError("That deal no longer exists.");
     if (deal.stage === s) return null;
+    if (deal.stage === "INBOUND" && !["LOST", "CLOSED"].includes(s)) await assertCanAddDeal(ctx.workspace);
     await prisma.$transaction(async (tx) => {
       await tx.deal.update({
         where: { id: dealId },

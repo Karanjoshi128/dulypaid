@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,9 @@ export function OnboardingForm({
   const [agencyBps, setAgencyBps] = useState(0);
   const [tds, setTds] = useState("PROFESSIONAL_10");
   const [pending, start] = useTransition();
+  const router = useRouter();
   const seq = useRef(0);
+  const checkTimer = useRef<number | undefined>(undefined);
 
   // Suggest a handle from the name until the person edits it themselves.
   useEffect(() => {
@@ -42,16 +45,17 @@ export function OnboardingForm({
     return () => clearTimeout(t);
   }, [name, handleTouched]);
 
-  useEffect(() => {
-    if (!handleTouched) return;
-    if (!handle) return setHandleState(null);
+  function onHandleChange(value: string) {
+    setHandleTouched(true);
+    setHandle(value);
+    window.clearTimeout(checkTimer.current);
+    if (!value) return setHandleState(null);
     const n = ++seq.current;
-    const t = setTimeout(async () => {
-      const res = await handleAvailable(handle);
+    checkTimer.current = window.setTimeout(async () => {
+      const res = await handleAvailable(value);
       if (n === seq.current) setHandleState(res);
     }, 300);
-    return () => clearTimeout(t);
-  }, [handle, handleTouched]);
+  }
 
   function submit() {
     start(async () => {
@@ -67,7 +71,8 @@ export function OnboardingForm({
         toast.error(res.error);
         return;
       }
-      window.location.href = "/dashboard?welcome=1";
+      router.push("/dashboard?welcome=1");
+      router.refresh();
     });
   }
 
@@ -89,7 +94,8 @@ export function OnboardingForm({
                   start(async () => {
                     const res = await acceptInvite(i.token);
                     if (!res.ok) return void toast.error(res.error);
-                    window.location.href = "/dashboard";
+                    router.push("/dashboard");
+                    router.refresh();
                   })
                 }
               >
@@ -124,10 +130,7 @@ export function OnboardingForm({
               id="handle"
               required
               value={handle}
-              onChange={(e) => {
-                setHandleTouched(true);
-                setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
-              }}
+              onChange={(e) => onHandleChange(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
               className="pr-8 pl-9 font-mono"
             />
             {handleState && (

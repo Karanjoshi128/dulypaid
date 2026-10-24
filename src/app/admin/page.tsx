@@ -15,11 +15,16 @@ import { CompSelect } from "./comp-button";
 export const metadata: Metadata = { title: "Platform admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
+function daysAgo(n: number): Date {
+  return new Date(Date.now() - n * 864e5);
+}
+
 export default async function AdminPage() {
   const { ctx } = await getAuth();
   if (!ctx?.isPlatformAdmin) notFound();
 
-  const weekAgo = new Date(Date.now() - 7 * 864e5);
+  const weekAgo = daysAgo(7);
+  const now = daysAgo(0);
   const [users, newUsers, activeUsers, workspaces] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gt: weekAgo } } }),
@@ -99,7 +104,7 @@ export default async function AdminPage() {
                       </StatusPill>
                     </td>
                     <td className="py-2 pr-5 pl-3">
-                      <CompSelect workspaceId={w.id} comped={Boolean(w.compUntil && w.compUntil > new Date())} />
+                      <CompSelect workspaceId={w.id} comped={Boolean(w.compUntil && w.compUntil > now)} />
                     </td>
                   </tr>
                 );

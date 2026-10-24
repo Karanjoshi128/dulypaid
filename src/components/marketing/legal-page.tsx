@@ -1,8 +1,7 @@
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
-import { getAuthEmail } from "@/lib/auth";
 
-export async function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
-  const signedIn = Boolean(await getAuthEmail());
+export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
+  const signedIn = false;
   return (
     <div className="bg-background min-h-dvh">
       <SiteHeader signedIn={signedIn} />

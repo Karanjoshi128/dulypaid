@@ -169,7 +169,7 @@ export function BrandDialog({
           <div className="flex items-center justify-between gap-4 rounded-xl border p-3 sm:col-span-2">
             <div>
               <div className="text-sm font-medium">Show on my media kit</div>
-              <p className="text-muted-foreground text-xs">List them under "Brands I've worked with".</p>
+              <p className="text-muted-foreground text-xs">List them under &ldquo;Brands I&apos;ve worked with&rdquo;.</p>
             </div>
             <Switch checked={v.showOnMediaKit} onCheckedChange={(c) => set("showOnMediaKit", c)} aria-label="Show on media kit" />
           </div>

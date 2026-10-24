@@ -12,7 +12,6 @@ import {
   endOfMonth,
   formatDay,
   formatMonth,
-  startOfMonth,
   todayISO,
   weekdayShort,
 } from "@/lib/dates";
