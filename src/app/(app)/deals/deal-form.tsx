@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ChevronDown, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -208,15 +208,20 @@ export function DealForm({
         <FormSection title="The deal" description="Who it's with and what it is.">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Brand" htmlFor="brand" hint={matchedBrand ? "Existing brand" : v.brandName ? "A new brand will be added" : "Type to search your brands"}>
-              <Input
-                id="brand"
-                list="brand-options"
-                autoComplete="off"
-                value={v.brandName}
-                onChange={(e) => set("brandName", e.target.value)}
-                placeholder="Glowkind Skincare"
-                autoFocus={isNew}
-              />
+              <div className="relative">
+                {/* Chrome's own datalist arrow stays clickable but invisible under the same chevron the selects use. */}
+                <Input
+                  id="brand"
+                  list="brand-options"
+                  autoComplete="off"
+                  value={v.brandName}
+                  onChange={(e) => set("brandName", e.target.value)}
+                  placeholder="Glowkind Skincare"
+                  autoFocus={isNew}
+                  className="pr-8 [&::-webkit-calendar-picker-indicator]:opacity-0"
+                />
+                <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2" />
+              </div>
               <datalist id="brand-options">
                 {brands.map((b) => (
                   <option key={b.id} value={b.name} />

@@ -37,3 +37,7 @@ next-env.d.ts
 # local AI agent tooling
 .claude/
 .mcp.json
+
+# UI audit output (scripts/qa)
+qa-out/
+__pycache__/

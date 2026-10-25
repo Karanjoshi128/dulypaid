@@ -167,14 +167,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             )}
           </Section>
           <Section title="By quarter">
-            <div className="grid grid-cols-4 gap-2">
-              {quarters.map((q) => (
-                <div key={q.q} className="bg-muted/40 rounded-xl p-3">
-                  <div className="label-caps">Q{q.q}</div>
-                  <div className="figure mt-1 truncate text-sm font-medium">{formatINR(q.taxable)}</div>
-                  <div className="text-muted-foreground truncate text-[0.6875rem]">TDS {formatINR(q.tds)}</div>
-                </div>
-              ))}
+            <div className="@container">
+              <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+                {quarters.map((q) => (
+                  <div key={q.q} className="bg-muted/40 rounded-xl p-3">
+                    <div className="label-caps">Q{q.q}</div>
+                    <div className="figure mt-1 truncate text-sm font-medium">{formatINR(q.taxable)}</div>
+                    <div className="text-muted-foreground truncate text-[0.6875rem]">TDS {formatINR(q.tds)}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           </Section>
         </div>

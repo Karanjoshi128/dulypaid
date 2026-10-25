@@ -6,22 +6,31 @@ import { Logo } from "@/components/brand/logo";
 import { StatusPill } from "@/components/bits";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { features } from "@/lib/env";
+import { features, platformAdmins } from "@/lib/env";
 import { formatDay, instantToISO } from "@/lib/dates";
 import { PRICES, planState } from "@/lib/plans";
 import { formatINR } from "@/lib/money";
 import { CompSelect } from "./comp-button";
 
-export const metadata: Metadata = { title: "Platform admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
+
+async function isAdmin(): Promise<boolean> {
+  // Admins need not own a workspace, so check the email, not the workspace context.
+  const { email } = await getAuth();
+  return !!email && platformAdmins().includes(email);
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  // Non-admins get a plain 404, so the title must not reveal the page either.
+  return { title: (await isAdmin()) ? "Platform admin" : "Not found", robots: { index: false } };
+}
 
 function daysAgo(n: number): Date {
   return new Date(Date.now() - n * 864e5);
 }
 
 export default async function AdminPage() {
-  const { ctx } = await getAuth();
-  if (!ctx?.isPlatformAdmin) notFound();
+  if (!(await isAdmin())) notFound();
 
   const weekAgo = daysAgo(7);
   const now = daysAgo(0);
@@ -63,7 +72,8 @@ export default async function AdminPage() {
             { k: "Workspaces", v: workspaces.length.toLocaleString("en-IN") },
             { k: "MRR (est.)", v: billing ? formatINR(mrr) : "Billing off" },
           ].map((t) => (
-            <div key={t.k} className="bg-card p-4">
+            // Five tiles in two columns: the last one spans the row instead of leaving a grey hole.
+            <div key={t.k} className="bg-card p-4 last:max-lg:col-span-2">
               <div className="label-caps">{t.k}</div>
               <div className="figure mt-2 text-xl font-medium">{t.v}</div>
             </div>

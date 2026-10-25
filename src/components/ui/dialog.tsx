@@ -39,19 +39,53 @@ function DialogOverlay({
   )
 }
 
+// Most dialogs here unmount the moment they close, which cuts off Base UI's
+// focus return and drops keyboard users on <body>. Track the control that
+// opened each one (menu items excluded, so it's the menu's trigger) and put
+// focus back on it when closing left focus nowhere.
+let lastOpener: HTMLElement | null = null
+if (typeof document !== "undefined") {
+  const track = (e: Event) => {
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>("button, a[href], [tabindex]") : null
+    if (el && !el.closest('[role="dialog"], [role="alertdialog"], [role="menu"]')) lastOpener = el
+  }
+  document.addEventListener("pointerdown", track, true)
+  document.addEventListener("focusin", track, true)
+}
+
+// For dialogs that stay mounted: Base UI's default return target can be an
+// element inside the popup (an autoFocus input grabs focus first), so aim it
+// at the opener instead.
+const toOpener = () => (lastOpener?.isConnected ? lastOpener : true)
+
+function useReturnFocus() {
+  React.useEffect(() => {
+    const opener = lastOpener
+    return () => {
+      setTimeout(() => {
+        const active = document.activeElement
+        if (opener?.isConnected && (!active || active === document.body)) opener.focus({ preventScroll: true })
+      })
+    }
+  }, [])
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  finalFocus = toOpener,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
+  useReturnFocus()
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        finalFocus={finalFocus}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-float ring-1 ring-foreground/10 duration-200 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.97] data-open:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className

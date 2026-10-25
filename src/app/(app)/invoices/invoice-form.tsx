@@ -196,10 +196,11 @@ export function InvoiceForm({
               <Plus /> Line
             </Button>
           </div>
-          <ul className="space-y-3">
+          {/* Sized by the list's width: beside the totals panel a 1024px screen leaves ~420px. */}
+          <ul className="@container space-y-3">
             {v.items.map((it, idx) => (
-              <li key={it.key} className="bg-muted/30 grid grid-cols-[1fr_5rem] gap-3 rounded-xl border p-3 sm:grid-cols-[1fr_6rem_4.5rem_9rem_auto] sm:items-end">
-                <Field label="Description" htmlFor={`d${it.key}`} className="col-span-2 sm:col-span-1">
+              <li key={it.key} className="bg-muted/30 grid grid-cols-[1fr_5rem] gap-3 rounded-xl border p-3 @xl:grid-cols-[1fr_6rem_4.5rem_9rem_auto] @xl:items-end">
+                <Field label="Description" htmlFor={`d${it.key}`} className="col-span-2 @xl:col-span-1">
                   <Input id={`d${it.key}`} value={it.description} onChange={(e) => updateLine(it.key, { description: e.target.value })} placeholder="Instagram Reel + 2 Stories" />
                 </Field>
                 <Field label="SAC" htmlFor={`s${it.key}`}>
@@ -214,7 +215,7 @@ export function InvoiceForm({
                     className="figure"
                   />
                 </Field>
-                <Field label="Rate" htmlFor={`r${it.key}`} className="col-span-2 sm:col-span-1">
+                <Field label="Rate" htmlFor={`r${it.key}`} className="col-span-2 @xl:col-span-1">
                   <MoneyInput id={`r${it.key}`} value={it.rate} onChange={(p) => updateLine(it.key, { rate: p })} />
                 </Field>
                 <Button
@@ -224,7 +225,7 @@ export function InvoiceForm({
                   disabled={v.items.length === 1}
                   aria-label={`Remove line ${idx + 1}`}
                   onClick={() => setV((s) => ({ ...s, items: s.items.filter((x) => x.key !== it.key) }))}
-                  className="col-span-2 w-full sm:col-span-1 sm:w-9"
+                  className="col-span-2 w-full @xl:col-span-1 @xl:w-9"
                 >
                   <Trash2 />
                 </Button>
@@ -233,9 +234,9 @@ export function InvoiceForm({
           </ul>
         </section>
 
-        <section className="bg-card rounded-2xl border p-5 sm:p-6">
-          <div className="grid gap-5 sm:grid-cols-3">
-            <Field label="GST" htmlFor="isup" className="sm:col-span-1">
+        <section className="bg-card @container rounded-2xl border p-5 sm:p-6">
+          <div className="grid gap-5 @lg:grid-cols-3">
+            <Field label="GST" htmlFor="isup" className="@lg:col-span-1">
               <NativeSelect
                 id="isup"
                 value={v.supplyType}
@@ -283,9 +284,9 @@ export function InvoiceForm({
             </dl>
           </div>
           {t.tdsExpected > 0 && (
-            <div className="bg-muted/45 border-t py-3 pr-5 pl-10 text-sm">
+            <dl className="bg-muted/45 border-t py-3 pr-5 pl-10 text-sm">
               <Row k={`TDS expected · ${formatPercent(v.tdsBps)}`} v={formatINR(-t.tdsExpected, { paise: true })} neg />
-            </div>
+            </dl>
           )}
           <div className="bg-foreground text-background flex items-center justify-between py-3.5 pr-5 pl-10">
             <span className="text-sm font-medium">Expected in bank</span>

@@ -128,13 +128,14 @@
   --secondary: #efebe2;
   --secondary-foreground: #17140f;
   --muted: #f0ede5;
-  --muted-foreground: #6b655a;
+  --muted-foreground: #625c51;
   --accent: #eeeae0;
   --accent-foreground: #17140f;
-  --destructive: #c8321f;
+  --destructive: #b02718;
   --border: #e2ddd1;
   --input: #d6d0c2;
-  --ring: #d9472b;
+  /* Focus is neutral ink: a vermilion ring read as the red error state. */
+  --ring: #5d574c;
 
   --due: #e09a14;
   --due-ink: #8a5800;
@@ -162,7 +163,7 @@
   --sidebar-accent: #fffefb;
   --sidebar-accent-foreground: #17140f;
   --sidebar-border: #ddd7ca;
-  --sidebar-ring: #d9472b;
+  --sidebar-ring: #5d574c;
 
   --rule: oklch(0.35 0.03 70 / 0.09);
   --margin-rule: color-mix(in oklch, var(--brand) 55%, transparent);
@@ -189,10 +190,10 @@
   --muted-foreground: #9a9386;
   --accent: #221f1b;
   --accent-foreground: #efebe3;
-  --destructive: #f2604c;
+  --destructive: #f8806d;
   --border: oklch(1 0 0 / 8.5%);
   --input: oklch(1 0 0 / 14%);
-  --ring: #f0603f;
+  --ring: #b9b1a3;
 
   --due: #f0aa2a;
   --due-ink: #ffc766;
@@ -218,7 +219,7 @@
   --sidebar-accent: #1c1a16;
   --sidebar-accent-foreground: #efebe3;
   --sidebar-border: oklch(1 0 0 / 7%);
-  --sidebar-ring: #f0603f;
+  --sidebar-ring: #b9b1a3;
 
   --rule: oklch(1 0 0 / 0.05);
   --grain-opacity: 0.45;
@@ -245,6 +246,24 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklch, var(--foreground) 18%, transparent) transparent;
+  }
+  /* Native controls (select popups, date pickers, scrollbars) follow the theme.
+     next-themes also sets color-scheme on <html>; this covers first paint. */
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  /* A <select>'s popup is drawn by the OS from the select's colours. Give the
+     options explicit, opaque theme colours so no option is ever invisible. */
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+  select option:disabled {
+    color: var(--muted-foreground);
   }
   /* Native date inputs follow the theme. */
   input[type="date"]::-webkit-calendar-picker-indicator {

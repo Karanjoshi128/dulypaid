@@ -166,17 +166,17 @@ export default async function PaymentsPage({
           <p className="text-muted-foreground py-8 text-center text-sm">Nothing here.</p>
         ) : (
           <div className="bg-card overflow-hidden rounded-2xl border">
-            <ul className="divide-y">
+            <ul className="@container divide-y">
               {shown.map((r) => (
                 <li key={r.id}>
                   <Link
                     href={`/invoices/${r.id}`}
                     className={cn(
-                      "hover:bg-accent/50 grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors sm:px-5 md:grid-cols-[2.25rem_minmax(0,1fr)_10rem_9rem_9rem_8.5rem]",
+                      "hover:bg-accent/50 grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors sm:px-5 @4xl:grid-cols-[2.25rem_minmax(0,1fr)_10rem_9rem_9rem_8.5rem]",
                       r.status === "OVERDUE" && "bg-late/[0.035]",
                     )}
                   >
-                    <BrandMonogram name={r.brand} className="size-9 rounded-lg text-[0.625rem] max-md:row-span-2" />
+                    <BrandMonogram name={r.brand} className="size-9 rounded-lg text-[0.625rem] @max-4xl:row-span-2" />
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">{r.brand}</div>
                       <div className="text-muted-foreground figure truncate text-xs">
@@ -184,13 +184,13 @@ export default async function PaymentsPage({
                         {r.deal ? ` · ${r.deal.title}` : ""}
                       </div>
                     </div>
-                    <div className={cn("figure hidden text-xs md:block", r.status === "OVERDUE" ? "text-late-ink" : "text-muted-foreground")}>
+                    <div className={cn("figure hidden text-xs @4xl:block", r.status === "OVERDUE" ? "text-late-ink" : "text-muted-foreground")}>
                       {r.dueOn ? formatDay(r.dueOn) : "-"}
                       {r.days !== null && (
                         <span className="block">{r.days < 0 ? `${-r.days} days late` : r.days === 0 ? "due today" : `in ${r.days} days`}</span>
                       )}
                     </div>
-                    <div className="hidden text-right md:block">
+                    <div className="hidden text-right @4xl:block">
                       <Money paise={r.outstanding} className="text-sm" />
                       <div className="text-muted-foreground text-[0.6875rem]">outstanding</div>
                     </div>
@@ -198,8 +198,8 @@ export default async function PaymentsPage({
                       <Money paise={r.expectedBank} className="text-sm font-medium" />
                       <div className="text-muted-foreground text-[0.6875rem]">to your bank</div>
                     </div>
-                    <div className="flex justify-end max-md:col-start-2 max-md:col-end-4 max-md:justify-between">
-                      <span className={cn("figure text-xs md:hidden", r.status === "OVERDUE" ? "text-late-ink" : "text-muted-foreground")}>
+                    <div className="flex justify-end @max-4xl:col-start-2 @max-4xl:col-end-4 @max-4xl:justify-between">
+                      <span className={cn("figure text-xs @4xl:hidden", r.status === "OVERDUE" ? "text-late-ink" : "text-muted-foreground")}>
                         {r.dueOn ? `due ${formatDayShort(r.dueOn)}` : ""}
                       </span>
                       <PayStatusPill status={r.status} daysLate={r.days !== null && r.days < 0 ? -r.days : undefined} />

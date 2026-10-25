@@ -120,11 +120,14 @@ export function BrandDialog({
           <Field label="GSTIN" htmlFor="bg" optional error={gstinOk ? null : "That GSTIN doesn't check out"}>
             <Input
               id="bg"
+              aria-invalid={!gstinOk || undefined}
+              aria-describedby={gstinOk ? undefined : "bg-msg"}
               value={v.gstin}
               onChange={(e) => {
                 const g = e.target.value.toUpperCase().replace(/\s/g, "");
-                const st = gstinState(g);
-                setV((s) => ({ ...s, gstin: g, stateCode: g.length >= 2 && st && STATES.some((x) => x.code === st) ? st : s.stateCode }));
+                // Only a complete, valid GSTIN says which state; a half-typed one would flip it at random.
+                const st = isValidGSTIN(g) ? gstinState(g) : null;
+                setV((s) => ({ ...s, gstin: g, stateCode: st && STATES.some((x) => x.code === st) ? st : s.stateCode }));
               }}
               className="font-mono uppercase"
               maxLength={15}

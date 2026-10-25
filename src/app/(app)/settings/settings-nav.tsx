@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Building2, CreditCard, Database, FileText, SlidersHorizontal, UserRound, Users } from "lucide-react";
+import { useActiveInView } from "@/lib/use-active-in-view";
 import { cn } from "@/lib/utils";
 
 export const SETTINGS = [
@@ -18,8 +19,9 @@ export const SETTINGS = [
 
 export function SettingsNav() {
   const pathname = usePathname();
+  const ref = useActiveInView<HTMLElement>(pathname);
   return (
-    <nav aria-label="Settings" className="-mx-4 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:overflow-visible lg:px-0">
+    <nav ref={ref} aria-label="Settings" className="-mx-4 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:overflow-visible lg:px-0">
       <ul className="flex w-max gap-1 lg:w-auto lg:flex-col">
         {SETTINGS.map((s) => {
           const active = pathname === s.href;

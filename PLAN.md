@@ -10,6 +10,16 @@ production build, screenshots at 390px and 1440px (light and dark), and scripted
 flows were: onboarding; deal → invoice → payment → auto-close; inquiry → inbound deal; link click
 counting; mark filed; team invite and accept; workspace delete.
 
+The UI then had a full audit pass using the Playwright audits in `scripts/qa/`, run against a
+production build. All three came back clean:
+
+- **Pages:** 470 page loads (47 routes, light and dark, at 360, 390, 768, 1024 and 1440px).
+- **Interactions:** every dialog, menu and sheet opened and checked.
+- **Validation:** every form submitted empty or invalid.
+
+The checks cover overflow, clipped or collapsed content, select popup colours, focus handling and
+axe-core WCAG 2 AA.
+
 These parts are built but couldn't be exercised end to end without live keys: Supabase email-code
 sign-in, Resend sending (digests, invoice email, nudges, invites), Supabase Storage uploads, Razorpay
 checkout and webhook, and AI brief import. Each is behind a feature check and fails safe when its key

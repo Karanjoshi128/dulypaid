@@ -183,32 +183,37 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
           ) : (
             <ul className="divide-y border-t">
               {earnings.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-6">
-                  <span className="figure w-20 text-xs">{formatMonth(dateToISO(e.month))}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{e.program.name}</span>
+                <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:flex-nowrap sm:px-6">
+                  {/* Phones: month over program, amount beside; status and Edit drop to a second line. */}
+                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+                    <div className="figure text-muted-foreground text-xs sm:text-foreground sm:w-20 sm:shrink-0">{formatMonth(dateToISO(e.month))}</div>
+                    <div className="truncate text-sm font-medium sm:flex-1">{e.program.name}</div>
+                  </div>
                   <span className="text-muted-foreground figure hidden text-xs sm:inline">{e.orders != null ? `${e.orders} orders` : ""}</span>
                   <Money paise={e.amount} className="text-sm" />
-                  <StatusPill tone={e.status === "PAID" ? "paid" : e.status === "APPROVED" ? "sent" : e.status === "REJECTED" ? "muted" : "due"}>
-                    {EARNING_STATUS_LABEL[e.status]}
-                    {e.paidOn ? ` ${formatDay(e.paidOn).replace(/ \d{4}$/, "")}` : ""}
-                  </StatusPill>
-                  {canWrite && (
-                    <EarningButton
-                      programs={programOptions}
-                      label="Edit"
-                      variant="ghost"
-                      initial={{
-                        id: e.id,
-                        programId: e.programId,
-                        month: dateToISO(e.month).slice(0, 7),
-                        amount: e.amount,
-                        orders: e.orders?.toString() ?? "",
-                        clicks: e.clicks?.toString() ?? "",
-                        status: e.status,
-                        paidOn: dateToISO(e.paidOn),
-                      }}
-                    />
-                  )}
+                  <div className="flex w-full items-center justify-between gap-4 sm:w-auto">
+                    <StatusPill tone={e.status === "PAID" ? "paid" : e.status === "APPROVED" ? "sent" : e.status === "REJECTED" ? "muted" : "due"}>
+                      {EARNING_STATUS_LABEL[e.status]}
+                      {e.paidOn ? ` ${formatDay(e.paidOn).replace(/ \d{4}$/, "")}` : ""}
+                    </StatusPill>
+                    {canWrite && (
+                      <EarningButton
+                        programs={programOptions}
+                        label="Edit"
+                        variant="ghost"
+                        initial={{
+                          id: e.id,
+                          programId: e.programId,
+                          month: dateToISO(e.month).slice(0, 7),
+                          amount: e.amount,
+                          orders: e.orders?.toString() ?? "",
+                          clicks: e.clicks?.toString() ?? "",
+                          status: e.status,
+                          paidOn: dateToISO(e.paidOn),
+                        }}
+                      />
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

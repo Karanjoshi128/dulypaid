@@ -81,7 +81,6 @@ export function ReminderList({
             className={cn(
               "bg-card flex flex-wrap items-start gap-x-4 gap-y-3 rounded-2xl border p-4 transition-colors sm:flex-nowrap sm:p-5",
               !r.read && ROW_TONE[r.severity],
-              r.read && "opacity-70",
             )}
           >
             <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", r.read ? "bg-transparent" : r.severity === "CRITICAL" ? "bg-late" : r.severity === "WARN" ? "bg-due" : "bg-sent")} />

@@ -67,3 +67,7 @@ Without Supabase keys, `pnpm dev` shows a dev-only sign-in that accepts any emai
 
 Checks: `pnpm check` runs the typecheck, ESLint and unit tests (Vitest). The business rules live in
 `src/lib/__tests__`, including the reel's ₹1 lakh → ₹72,000 / ₹86,400 example.
+
+UI audits: `scripts/qa/` holds Playwright audits that load every screen in light and dark at five widths,
+open every dialog and menu, and submit every form empty. They check layout, focus, contrast (axe-core) and
+that nothing is written. See [scripts/qa/README.md](scripts/qa/README.md); run them after any UI change.

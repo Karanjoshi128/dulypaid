@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LayoutGrid, Loader2, Rows3, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/form";
+import { useActiveInView } from "@/lib/use-active-in-view";
 import { cn } from "@/lib/utils";
 
 function useParamSetter() {
@@ -101,7 +102,7 @@ export function ListToolbar({
                 )}
               >
                 <Icon className="size-3.5" />
-                <span className="hidden sm:inline">{v.label}</span>
+                <span className="max-sm:sr-only">{v.label}</span>
               </button>
             );
           })}
@@ -128,8 +129,9 @@ export function FilterTabs({
   /** The tab shown when the URL has no param. */
   defaultValue?: string;
 }) {
+  const ref = useActiveInView<HTMLDivElement>(current);
   return (
-    <div className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
+    <div ref={ref} className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
       <nav className="flex w-max gap-1 border-b" aria-label="Filter">
         {tabs.map((t) => {
           const qs = new URLSearchParams();

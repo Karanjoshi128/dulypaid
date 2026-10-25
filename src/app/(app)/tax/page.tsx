@@ -95,13 +95,13 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
                 const left = diffDays(d.dueOn, today);
                 const isLate = !f && left < 0;
                 return (
-                  <li key={`${d.kind}:${d.period}`} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5", isLate && "bg-late/[0.035]", f && "opacity-75")}>
+                  <li key={`${d.kind}:${d.period}`} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5", isLate && "bg-late/[0.035]")}>
                     <div className="figure w-[4.75rem] shrink-0 text-xs">
                       <div className={cn(isLate ? "text-late-ink" : "text-foreground")}>{formatDay(d.dueOn).replace(/ \d{4}$/, "")}</div>
                       <div className="text-muted-foreground">{d.dueOn.slice(0, 4)}</div>
                     </div>
                     <div className="min-w-0 flex-1 basis-48">
-                      <div className="text-sm font-medium">{d.title}</div>
+                      <div className={cn("text-sm font-medium", f && "text-muted-foreground")}>{d.title}</div>
                       <div className="text-muted-foreground text-xs">{d.detail}</div>
                     </div>
                     <div className="ml-auto flex items-center gap-2">
@@ -202,7 +202,7 @@ async function GstTab({ workspaceId, fy, inFy }: { workspaceId: string; fy: stri
         }
         bodyClassName="p-0 sm:p-0"
       >
-        <div className="overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label="GST month by month" className="focus-visible:ring-ring/30 overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-inset">
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-y">
@@ -216,7 +216,7 @@ async function GstTab({ workspaceId, fy, inFy }: { workspaceId: string; fy: stri
             <tbody>
               {rows.map((r) => (
                 <tr key={r.m} className={cn("border-b last:border-0", r.count === 0 && r.itc === 0 && "text-muted-foreground")}>
-                  <td className="py-2.5 pr-3 pl-5">{formatMonth(r.m)}</td>
+                  <td className="py-2.5 pr-3 pl-5 whitespace-nowrap">{formatMonth(r.m)}</td>
                   <td className="figure px-3 text-right">{r.count || "-"}</td>
                   <td className="figure px-3 text-right">{r.taxable ? formatINR(r.taxable) : "-"}</td>
                   <td className="figure px-3 text-right">{r.cgst ? formatINR(r.cgst) : "-"}</td>

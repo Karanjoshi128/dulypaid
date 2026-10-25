@@ -117,10 +117,14 @@ function trim(n: number): string {
 }
 
 /** The number for an <input>: 100000 or 100000.5, no grouping. */
+// Inputs show Indian grouping (1,00,000) like everything else; parseAmount reads the commas back.
+const inputWhole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const inputPaise = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export function paiseToInput(paise: number | null | undefined): string {
   if (paise === null || paise === undefined) return "";
   const r = paise / 100;
-  return Number.isInteger(r) ? String(r) : r.toFixed(2);
+  return Number.isInteger(r) ? inputWhole.format(r) : inputPaise.format(r);
 }
 
 // ---- Amount in words, Indian system (lakh, crore), for invoices.

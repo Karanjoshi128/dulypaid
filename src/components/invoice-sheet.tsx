@@ -13,7 +13,7 @@ export function InvoiceSheet({ doc, className }: { doc: InvoiceDoc; className?: 
   return (
     <article
       className={cn(
-        "margin-rule relative overflow-hidden rounded-2xl border bg-white py-8 pr-5 pl-11 text-[0.8125rem] text-[#17140f] shadow-[0_1px_2px_rgb(40_30_10/0.05),0_16px_40px_-20px_rgb(40_30_10/0.25)] sm:py-10 sm:pr-10 sm:pl-14",
+        "margin-rule @container relative overflow-hidden rounded-2xl border bg-white py-8 pr-5 pl-11 text-[0.8125rem] text-[#17140f] shadow-[0_1px_2px_rgb(40_30_10/0.05),0_16px_40px_-20px_rgb(40_30_10/0.25)] sm:py-10 sm:pr-10 sm:pl-14",
         className,
       )}
     >
@@ -92,15 +92,16 @@ export function InvoiceSheet({ doc, className }: { doc: InvoiceDoc; className?: 
         )}
       </section>
 
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[30rem]">
+      <div tabIndex={0} role="region" aria-label="Line items" className="mt-6 overflow-x-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#17140f]/30">
+        {/* On a narrow sheet SAC, qty and rate fold under the description, so the amount never scrolls out of sight. */}
+        <table className="w-full @lg:min-w-[30rem]">
           <thead>
             <tr className="border-b border-[#17140f]">
               <th className="label-caps text-[#6b655a]! py-2 pr-2 text-left">#</th>
               <th className="label-caps text-[#6b655a]! py-2 pr-2 text-left">Description</th>
-              <th className="label-caps text-[#6b655a]! py-2 pr-2 text-left">SAC</th>
-              <th className="label-caps text-[#6b655a]! py-2 pr-2 text-right">Qty</th>
-              <th className="label-caps text-[#6b655a]! py-2 pr-2 text-right">Rate</th>
+              <th className="label-caps text-[#6b655a]! hidden py-2 pr-2 text-left @lg:table-cell">SAC</th>
+              <th className="label-caps text-[#6b655a]! hidden py-2 pr-2 text-right @lg:table-cell">Qty</th>
+              <th className="label-caps text-[#6b655a]! hidden py-2 pr-2 text-right @lg:table-cell">Rate</th>
               <th className="label-caps text-[#6b655a]! py-2 text-right">Amount</th>
             </tr>
           </thead>
@@ -108,10 +109,15 @@ export function InvoiceSheet({ doc, className }: { doc: InvoiceDoc; className?: 
             {doc.items.map((it, i) => (
               <tr key={i} className="border-b border-[#eee9de] align-top">
                 <td className="py-2.5 pr-2 text-[#6b655a]">{i + 1}</td>
-                <td className="py-2.5 pr-2">{it.description}</td>
-                <td className="figure py-2.5 pr-2">{it.sac}</td>
-                <td className="figure py-2.5 pr-2 text-right">{it.quantity}</td>
-                <td className="figure py-2.5 pr-2 text-right">{formatINR(it.rate, { paise: true })}</td>
+                <td className="py-2.5 pr-2">
+                  {it.description}
+                  <div className="figure mt-0.5 text-xs text-[#6b655a] @lg:hidden">
+                    SAC {it.sac} · {it.quantity} × {formatINR(it.rate, { paise: true })}
+                  </div>
+                </td>
+                <td className="figure hidden py-2.5 pr-2 @lg:table-cell">{it.sac}</td>
+                <td className="figure hidden py-2.5 pr-2 text-right @lg:table-cell">{it.quantity}</td>
+                <td className="figure hidden py-2.5 pr-2 text-right @lg:table-cell">{formatINR(it.rate, { paise: true })}</td>
                 <td className="figure py-2.5 text-right">{formatINR(it.amount, { paise: true })}</td>
               </tr>
             ))}
@@ -121,8 +127,8 @@ export function InvoiceSheet({ doc, className }: { doc: InvoiceDoc; className?: 
 
       <div className="mt-4 flex items-center justify-between gap-6">
         <div className="pl-2">
-          {doc.paid && <span className="stamp text-paid text-xl sm:text-2xl">Paid</span>}
-          {doc.status === "CANCELLED" && <span className="stamp text-late text-lg sm:text-xl">Cancelled</span>}
+          {doc.paid && <span className="stamp text-xl text-[#0d6e3f] sm:text-2xl">Paid</span>}
+          {doc.status === "CANCELLED" && <span className="stamp text-lg text-[#b42a1c] sm:text-xl">Cancelled</span>}
         </div>
         <dl className="w-full max-w-[17rem] space-y-1">
           <Line k="Taxable value" v={formatINR(doc.taxable, { paise: true })} />

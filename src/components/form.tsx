@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { formatINR, paiseToInput, parseAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-/** Label + control + hint/error. */
+/** Label + control + hint/error. The message's id is `${htmlFor}-msg`, for aria-describedby. */
 export function Field({
   label,
   hint,
@@ -32,9 +32,13 @@ export function Field({
       </label>
       {children}
       {error ? (
-        <p className="text-late-ink text-xs">{error}</p>
+        <p id={htmlFor && `${htmlFor}-msg`} aria-live="polite" className="text-late-ink text-xs">
+          {error}
+        </p>
       ) : hint ? (
-        <p className="text-muted-foreground text-xs leading-relaxed">{hint}</p>
+        <p id={htmlFor && `${htmlFor}-msg`} className="text-muted-foreground text-xs leading-relaxed">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
@@ -53,7 +57,7 @@ export function NativeSelect({
     <div className={cn("relative", className)}>
       <select
         {...props}
-        className="border-input bg-card hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] focus-visible:border-ring focus-visible:ring-ring/15 dark:bg-input/25 h-9 w-full min-w-0 appearance-none truncate rounded-lg border py-1 pr-8 pl-3 text-base shadow-[0_1px_1px_0_rgb(0_0_0/0.03)] transition-[color,border-color,box-shadow] outline-none focus-visible:ring-4 disabled:opacity-50 md:text-sm"
+        className="border-input bg-card text-foreground hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] focus-visible:border-ring focus-visible:ring-ring/15 h-9 w-full min-w-0 appearance-none truncate rounded-lg border py-1 pr-8 pl-3 text-base shadow-[0_1px_1px_0_rgb(0_0_0/0.03)] transition-[color,border-color,box-shadow] outline-none focus-visible:ring-4 disabled:opacity-50 md:text-sm"
       >
         {children}
       </select>

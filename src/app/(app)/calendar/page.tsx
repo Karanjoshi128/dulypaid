@@ -157,8 +157,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <div className="grid grid-cols-7 border-b">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
             <div key={d} className="label-caps px-2 py-2 text-center sm:text-left">
-              <span className="sm:hidden">{d[0]}</span>
-              <span className="hidden sm:inline">{d}</span>
+              <span aria-hidden className="sm:hidden">{d[0]}</span>
+              <span className="max-sm:sr-only">{d}</span>
             </div>
           ))}
         </div>
@@ -180,7 +180,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <div
                   className={cn(
                     "figure mb-1 grid size-6 place-items-center rounded-full text-xs",
-                    isToday ? "bg-foreground text-background font-semibold" : inMonth ? "text-foreground" : "text-muted-foreground/60",
+                    isToday ? "bg-foreground text-background font-semibold" : inMonth ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
                   {Number(day.slice(8))}

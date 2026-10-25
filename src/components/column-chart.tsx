@@ -138,17 +138,21 @@ export function ColumnChart({
             })}
           </div>
           {/* x labels */}
+          {/* Each label centres on its column and may spill into the gap left by a
+              hidden neighbour; boxing it to the column width cut "15 Nov" to "15 …". */}
           <div className="mt-2 flex gap-0.5">
             {columns.map((c, i) => (
-              <span
-                key={c.key}
-                className={cn(
-                  "text-muted-foreground flex-1 truncate text-center font-mono text-[0.625rem]",
-                  thinLabels && i % 2 === 1 && "max-sm:invisible",
-                  c.tone === "late" && "text-late-ink",
-                )}
-              >
-                {c.label}
+              <span key={c.key} className="relative h-3.5 flex-1">
+                <span
+                  className={cn(
+                    "text-muted-foreground absolute top-0 font-mono text-[0.625rem] whitespace-nowrap",
+                    i === 0 ? "left-0" : i === columns.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
+                    thinLabels && i % 2 === 1 && "max-sm:invisible",
+                    c.tone === "late" && "text-late-ink",
+                  )}
+                >
+                  {c.label}
+                </span>
               </span>
             ))}
           </div>

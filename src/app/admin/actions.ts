@@ -5,11 +5,12 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { messageOf } from "@/lib/action";
 import { getAuth, UserError } from "@/lib/auth";
+import { platformAdmins } from "@/lib/env";
 import type { ActionResult } from "@/lib/action-result";
 
 async function requirePlatformAdmin() {
-  const { ctx, email } = await getAuth();
-  if (!email || !ctx?.isPlatformAdmin) throw new UserError("Not allowed.");
+  const { email } = await getAuth();
+  if (!email || !platformAdmins().includes(email)) throw new UserError("Not allowed.");
 }
 
 /** Give a workspace Pro for free for N days (0 removes it). */

@@ -89,7 +89,7 @@ export function BreakdownCard({
       <div className="bg-foreground text-background flex items-center justify-between gap-4 py-3.5 pr-5 pl-10 sm:pr-6">
         <div>
           <div className="text-sm font-medium">Expected in bank</div>
-          <div className="text-background/55 text-xs">
+          <div className="text-background/70 text-xs">
             {b.tds > 0 ? "invoice total minus TDS" : "invoice total"}
           </div>
         </div>

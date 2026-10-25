@@ -55,9 +55,11 @@ describe("money", () => {
   });
 
   it("round-trips input values", () => {
-    expect(paiseToInput(10000000)).toBe("100000");
-    expect(paiseToInput(9440050)).toBe("94400.50");
+    expect(paiseToInput(10000000)).toBe("1,00,000");
+    expect(paiseToInput(9440050)).toBe("94,400.50");
+    expect(paiseToInput(0)).toBe("0");
     expect(paiseToInput(null)).toBe("");
+    for (const p of [0, 50, 10000000, 9440050, 1234567890]) expect(parseAmount(paiseToInput(p))).toBe(p);
   });
 
   it("writes amounts in words, Indian style", () => {

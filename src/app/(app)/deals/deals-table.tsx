@@ -6,12 +6,15 @@ import { formatINR as formatMoney } from "@/lib/money";
 import type { DealRow } from "@/lib/server/deals";
 import { cn } from "@/lib/utils";
 
-/** The reel's deals ledger: a table on desktop, stacked cards on phones. */
+/**
+ * The reel's deals ledger: a table when there's room, stacked cards otherwise.
+ * Sized by the list's own width: beside the sidebar a tablet has ~600px.
+ */
 export function DealsTable({ rows }: { rows: DealRow[] }) {
   return (
-    <>
-      <div className="bg-card hidden overflow-x-auto rounded-2xl border md:block">
-        <table className="w-full min-w-[60rem] text-sm">
+    <div className="@container">
+      <div className="bg-card hidden overflow-x-auto rounded-2xl border @min-[56rem]:block">
+        <table className="w-full min-w-[56rem] text-sm">
           <thead>
             <tr className="border-b">
               {[
@@ -120,7 +123,7 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
         </table>
       </div>
 
-      <ul className="space-y-2.5 md:hidden">
+      <ul className="space-y-2.5 @min-[56rem]:hidden">
         {rows.map((r) => (
           <li key={r.id}>
             <Link
@@ -168,7 +171,7 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 

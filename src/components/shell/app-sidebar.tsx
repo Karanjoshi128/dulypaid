@@ -56,6 +56,8 @@ export function NavList({
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
+                    // The icon rail hides the text label, so the link needs its name spelled out.
+                    aria-label={compact ? (badge > 0 ? `${item.label}, ${badge} unread` : item.label) : undefined}
                     className={cn(
                       "group/nav relative flex h-8 items-center gap-3 rounded-lg px-3 text-[0.8125rem] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
                       compact && "justify-center px-0 shell-xl:justify-start shell-xl:px-3",
