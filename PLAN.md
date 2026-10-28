@@ -1,6 +1,7 @@
-# Bahi: the business back-office for creators
+# Dulypaid: the business back-office for creators
 
-> Working name **Bahi** (बही, the red ledger book Indian businesses keep their accounts in).
+> Product name **Dulypaid**, at [dulypaid.in](https://dulypaid.in). It was built under the working name
+> *Bahi* (बही, the red ledger book Indian businesses keep their accounts in), which still shapes the design.
 > The name lives in one constant (`src/lib/brand.ts`), so renaming is a one-line change.
 
 ## Build status (25 Oct 2026)

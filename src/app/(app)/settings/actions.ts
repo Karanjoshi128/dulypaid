@@ -18,8 +18,7 @@ import { assertCanAddMember } from "@/lib/server/plan";
 import { touchReminders } from "@/lib/server/notifications";
 import { sendEmail } from "@/lib/server/email";
 import { inviteEmail } from "@/lib/server/email-templates";
-import { BUCKET } from "@/lib/server/storage";
-import { createServiceClient } from "@/lib/supabase/server";
+import { removeObjects } from "@/lib/server/storage";
 
 export async function saveUserName(name: string) {
   return runAction("read", async (ctx) => {
@@ -266,7 +265,7 @@ export async function deleteWorkspace(confirmHandle: string) {
     if (features.storage()) {
       const files = await prisma.attachment.findMany({ where: { workspaceId: ctx.workspaceId }, select: { path: true } });
       if (files.length) {
-        await createServiceClient().storage.from(BUCKET).remove(files.map((f) => f.path)).catch(() => {});
+        await removeObjects(files.map((f) => f.path)).catch(() => {});
       }
     }
     await prisma.workspace.delete({ where: { id: ctx.workspaceId } });

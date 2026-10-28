@@ -1,4 +1,4 @@
-// Bahi data model.
+// Dulypaid data model.
 //
 // Conventions:
 // - Money is integer paise (Int). ₹1,00,000 = 10000000. Inputs are capped at ₹2 crore.

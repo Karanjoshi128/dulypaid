@@ -19,6 +19,7 @@ import {
 import { Field } from "@/components/form";
 import { RecordPaymentButton, type PayableOption } from "../../payments/record-payment";
 import { cancelInvoice, deleteDraft, emailInvoice, issueDraft, markSent, sendNudge } from "../actions";
+import { APP_NAME } from "@/lib/brand";
 
 const splitEmails = (s: string) =>
   s
@@ -151,7 +152,7 @@ export function InvoiceActions({
           defaultSubject={defaultEmail.subject}
           defaultMessage={defaultEmail.message}
           canEmail={canEmail}
-          blocked={!email.configured ? "Email isn't set up on this deployment yet." : !email.allowed ? "Sending from Bahi is a Pro feature." : null}
+          blocked={!email.configured ? "Email isn't set up on this deployment yet." : !email.allowed ? `Sending from ${APP_NAME} is a Pro feature.` : null}
           onClose={() => setSendOpen(false)}
           onSend={(to, cc, subject, message) => emailInvoice(id, { to, cc, subject, message })}
           fallback={{
@@ -172,7 +173,7 @@ export function InvoiceActions({
           defaultSubject={nudge.subject}
           defaultMessage={nudge.body}
           canEmail={canEmail}
-          blocked={!email.configured ? "Email isn't set up on this deployment yet." : !email.allowed ? "Sending from Bahi is a Pro feature." : null}
+          blocked={!email.configured ? "Email isn't set up on this deployment yet." : !email.allowed ? `Sending from ${APP_NAME} is a Pro feature.` : null}
           onClose={() => setNudgeOpen(false)}
           onSend={(to, _cc, subject, message) => sendNudge(id, { to, subject, message })}
           sentLabel="Reminder sent"

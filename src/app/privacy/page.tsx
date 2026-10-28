@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/marketing/legal-page";
+import { features } from "@/lib/env";
+import { s3ProviderName } from "@/lib/storage-keys";
 import { APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER, LEGAL_ADDRESS, LEGAL_ENTITY } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy" } };
@@ -39,7 +41,14 @@ export default function PrivacyPage() {
 
       <h2>Who processes it for us</h2>
       <ul>
-        <li>Supabase: database, sign-in and file storage.</li>
+        {features.s3() ? (
+          <>
+            <li>Supabase: database and sign-in.</li>
+            <li>{s3ProviderName(process.env.S3_ENDPOINT ?? "")}: storage for files you attach to deals.</li>
+          </>
+        ) : (
+          <li>Supabase: database, sign-in and file storage.</li>
+        )}
         <li>Vercel: hosting and scheduled jobs.</li>
         <li>Resend: sending email.</li>
         <li>Razorpay: subscription payments.</li>

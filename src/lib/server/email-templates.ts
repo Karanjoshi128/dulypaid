@@ -1,5 +1,5 @@
 import "server-only";
-import { APP_NAME, appUrl } from "@/lib/brand";
+import { APP_NAME, WORDMARK, appUrl } from "@/lib/brand";
 import { formatDay } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import type { Reminder } from "@/lib/reminders";
@@ -29,7 +29,7 @@ function layout(opts: { preheader: string; heading?: string; body: string; foote
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fffefb;border:1px solid #e2ddd1;border-radius:14px">
 <tr><td style="padding:24px 28px 0 28px">
-<div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:22px;letter-spacing:-0.5px"><span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#d9472b;vertical-align:-2px;margin-right:6px"></span>${esc(APP_NAME.toLowerCase())}</div>
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:-0.5px"><span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#d9472b;vertical-align:-2px;margin-right:6px"></span>${esc(WORDMARK[0])}<span style="font-style:italic">${esc(WORDMARK[1])}</span></div>
 ${opts.heading ? `<h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:24px;line-height:1.2;margin:18px 0 6px">${opts.heading}</h1>` : ""}
 </td></tr>
 <tr><td style="padding:14px 28px 26px 28px;font-size:14px;line-height:1.6">${opts.body}</td></tr>

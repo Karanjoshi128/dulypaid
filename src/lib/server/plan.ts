@@ -5,6 +5,7 @@ import { features } from "@/lib/env";
 import { UserError } from "@/lib/auth";
 import { limitsFor, planState, type Limits, type PlanState } from "@/lib/plans";
 import { todayISO } from "@/lib/dates";
+import { APP_NAME } from "@/lib/brand";
 
 export function getPlan(ws: Workspace): PlanState {
   return planState(ws, features.billing());
@@ -66,7 +67,7 @@ export function assertFeature(ws: Workspace, key: "emailDigest" | "emailToBrands
   if (!getLimits(ws)[key]) {
     const names = {
       emailDigest: "Email digests",
-      emailToBrands: "Emailing brands from Bahi",
+      emailToBrands: `Emailing brands from ${APP_NAME}`,
       aiImport: "Import from a brief",
       attachments: "File attachments",
     };

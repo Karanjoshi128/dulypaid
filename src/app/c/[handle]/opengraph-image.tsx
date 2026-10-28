@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { prisma } from "@/lib/prisma";
-import { APP_NAME } from "@/lib/brand";
+import { MarkImage } from "@/components/brand/mark-image";
+import { APP_NAME, WORDMARK } from "@/lib/brand";
 
 export const alt = "Creator media kit";
 export const size = { width: 1200, height: 630 };
@@ -45,8 +46,8 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
             {reach > 0 && <div style={{ fontSize: 24, color: "#6B655A" }}>followers across platforms</div>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30 }}>
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: "#D9472B", display: "flex" }} />
-            {APP_NAME.toLowerCase()}
+            <MarkImage size={44} />
+            {WORDMARK.join("")}
           </div>
         </div>
       </div>

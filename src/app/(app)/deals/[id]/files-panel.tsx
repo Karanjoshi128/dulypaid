@@ -39,10 +39,20 @@ export function FilesPanel({
       const t = toast.loading(`Uploading ${file.name}…`);
       const res = await createUpload(dealId, meta);
       if (!res.ok) return void toast.error(res.error, { id: t });
-      const { error } = await createClient().storage.from(res.data.bucket).uploadToSignedUrl(res.data.path, res.data.token, file, {
-        contentType: meta.mime,
-      });
-      if (error) return void toast.error(error.message, { id: t });
+      const target = res.data.target;
+      // S3-compatible stores (B2, R2) take a plain PUT to the signed URL; Supabase has its own helper.
+      const failed =
+        target.kind === "put"
+          ? await fetch(target.url, { method: "PUT", headers: target.headers, body: file }).then(
+              (r) => (r.ok ? null : `Upload failed (${r.status}). Try again.`),
+              () => "Upload failed. Check your connection and try again.",
+            )
+          : (
+              await createClient().storage.from(target.bucket).uploadToSignedUrl(target.path, target.token, file, {
+                contentType: meta.mime,
+              })
+            ).error?.message ?? null;
+      if (failed) return void toast.error(failed, { id: t });
       const done = await confirmUpload(dealId, res.data.path, meta);
       if (!done.ok) return void toast.error(done.error, { id: t });
       toast.success("Uploaded", { id: t });

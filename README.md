@@ -1,10 +1,11 @@
-# Bahi
+# Dulypaid
 
 The business back-office for Indian creators and their managers. It covers brand deals, the real money
 math (agency fee, TDS, GST), GST invoices, payments, TDS reconciliation, tax deadlines, reminders,
 affiliate links and a public media kit.
 
 - **Going live:** [SETUP.md](SETUP.md), step by step.
+- **What's built (stack, every page, every feature):** [OVERVIEW.md](OVERVIEW.md).
 - **Product spec and research:** [PLAN.md](PLAN.md).
 
 ## Stack
@@ -17,7 +18,7 @@ affiliate links and a public media kit.
 | Auth | Supabase Auth: email one-time code (+ optional Google). `src/proxy.ts` refreshes the session |
 | Email | Resend REST API (`src/lib/server/email.ts`) |
 | PDF | `@react-pdf/renderer` with bundled Noto Sans (has the ₹ glyph) in `src/assets/fonts` |
-| Files | Supabase Storage, private bucket, signed URLs |
+| Files | Backblaze B2 (any S3-compatible store) or Supabase Storage; private bucket, signed URLs (`src/lib/server/storage.ts`) |
 | Jobs | Vercel Cron → `/api/cron/daily` (reminders + digests + keep-alive) |
 | Billing | Razorpay Subscriptions + signed webhook |
 | AI | AI SDK 7 + Vercel AI Gateway, structured output (brief import) |

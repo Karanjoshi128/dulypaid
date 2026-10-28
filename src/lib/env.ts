@@ -6,8 +6,18 @@ import "server-only";
 export const features = {
   supabase: () =>
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-  storage: () =>
+  /** S3-compatible object storage (Backblaze B2, Cloudflare R2, AWS S3). Wins over Supabase Storage when set. */
+  s3: () =>
+    Boolean(
+      process.env.S3_ENDPOINT &&
+        process.env.S3_BUCKET &&
+        process.env.S3_ACCESS_KEY_ID &&
+        process.env.S3_SECRET_ACCESS_KEY,
+    ),
+  supabaseStorage: () =>
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY),
+  /** Deal file attachments work when either storage is set up. */
+  storage: () => features.s3() || features.supabaseStorage(),
   email: () => Boolean(process.env.RESEND_API_KEY),
   billing: () =>
     Boolean(

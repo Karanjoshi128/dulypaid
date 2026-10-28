@@ -8,7 +8,7 @@ import { MAX_PAISE } from "@/lib/money";
 export const RESERVED_HANDLES = new Set([
   "admin", "api", "app", "auth", "billing", "c", "dashboard", "deals", "help", "invoices", "l",
   "login", "logout", "onboarding", "pricing", "privacy", "settings", "support", "terms", "www",
-  "bahi", "team", "root", "null", "undefined",
+  "dulypaid", "duly", "team", "root", "null", "undefined",
 ]);
 
 /** Optional trimmed text: "" becomes null. */

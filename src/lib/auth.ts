@@ -7,8 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { devAuthEnabled, features, platformAdmins } from "@/lib/env";
 
-export const WORKSPACE_COOKIE = "bahi_ws";
-export const DEV_EMAIL_COOKIE = "bahi_dev_email";
+export const WORKSPACE_COOKIE = "dulypaid_ws";
+export const DEV_EMAIL_COOKIE = "dulypaid_dev_email";
 
 // lastSeenAt feeds the admin panel; refreshing it every request is wasteful.
 const SEEN_EVERY_MS = 10 * 60 * 1000;

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { DealCalculator } from "@/components/marketing/deal-calculator";
 import { Spotlight } from "@/components/fx/spotlight";
+import { LogoMark, Wordmark } from "@/components/brand/logo";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
 import { features } from "@/lib/env";
 import { LIMITS, PRICES } from "@/lib/plans";
@@ -111,7 +112,7 @@ const FAQ = [
   ],
   [
     "Can brands pay me through it?",
-    "No. Brands pay you directly as they do today. Bahi tracks what's owed, what arrived and what's late.",
+    `No. Brands pay you directly as they do today. ${APP_NAME} tracks what's owed, what arrived and what's late.`,
   ],
 ];
 
@@ -228,8 +229,8 @@ export default function HomePage() {
             </div>
             <div className="bg-background text-foreground rounded-3xl border p-5 shadow-2xl sm:p-6">
               <div className="flex items-center gap-2">
-                <span className="bg-brand size-4 rounded" />
-                <span className="font-serif text-lg italic">{APP_NAME.toLowerCase()}</span>
+                <LogoMark size={18} />
+                <Wordmark className="text-lg" />
                 <span className="text-muted-foreground ml-auto text-xs">8:02 am</span>
               </div>
               <div className="mt-3 text-sm font-medium">6 reminders, 1 overdue</div>

@@ -7,6 +7,7 @@ import { LIMITS, PRICES } from "@/lib/plans";
 import { getPlan, planLabel } from "@/lib/server/plan";
 import { Card } from "../settings-forms";
 import { CancelPlanButton, UpgradePanel } from "./billing-client";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Billing" };
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function BillingSettings() {
     return (
       <Card title="Early access" description="Billing isn't switched on yet.">
         <p className="text-sm leading-relaxed">
-          Every feature is unlocked while Bahi is in early access. When paid plans start, you&apos;ll get notice by email
+          Every feature is unlocked while {APP_NAME} is in early access. When paid plans start, you&apos;ll get notice by email
           before anything changes.
         </p>
         <div className="mt-4">

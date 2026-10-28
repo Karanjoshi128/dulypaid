@@ -28,6 +28,7 @@ import {
   type BusinessInput,
   type DefaultsInput,
 } from "./actions";
+import { APP_NAME } from "@/lib/brand";
 
 export function Card({ title, description, children, footer }: { title: string; description?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
@@ -244,7 +245,7 @@ export function InvoicingForm({
           <Field label="Number prefix" htmlFor="ip">
             <Input id="ip" value={v.invoicePrefix} maxLength={5} onChange={(e) => set("invoicePrefix", e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))} className="font-mono" />
           </Field>
-          <Field label={`Next number (FY ${fy})`} htmlFor="in" hint="Moving to Bahi mid-year? Continue your series.">
+          <Field label={`Next number (FY ${fy})`} htmlFor="in" hint={`Moving to ${APP_NAME} mid-year? Continue your series.`}>
             <Input id="in" inputMode="numeric" value={v.nextNumber} onChange={(e) => set("nextNumber", e.target.value.replace(/\D/g, "").slice(0, 4))} className="figure" />
           </Field>
           <Field label="Preview">

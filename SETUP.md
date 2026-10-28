@@ -1,4 +1,4 @@
-# Going live with Bahi
+# Going live with Dulypaid
 
 Everything is built. Going live is about an hour of clicking through dashboards. Do the steps in
 order: each one hands a value to the next.
@@ -19,7 +19,8 @@ order: each one hands a value to the next.
 
 ## 1. Domain
 
-Buy a domain (e.g. on Cloudflare Registrar, GoDaddy or Hostinger). This guide uses `yourdomain.com`.
+Done: **`dulypaid.in`**, registered on GoDaddy. Every step below uses it. Turn auto-renew off and move it to a
+cheaper registrar (Porkbun or Spaceship) before the first renewal; see [next_step.md](next_step.md).
 
 ## 2. Supabase
 
@@ -40,33 +41,34 @@ Buy a domain (e.g. on Cloudflare Registrar, GoDaddy or Hostinger). This guide us
    The tables go into a schema called `app`. Supabase's public REST API only exposes `public`,
    so the anon key can't read them. **Never add `app` to "Exposed schemas"** in Supabase.
 5. **Auth → URL Configuration.**
-   - Site URL: `https://yourdomain.com`
-   - Redirect URLs: `https://yourdomain.com/auth/callback`, `http://localhost:3000/auth/callback`
+   - Site URL: `https://dulypaid.in`
+   - Redirect URLs: `https://dulypaid.in/auth/callback`, `http://localhost:3000/auth/callback`
 6. **Auth → Email Templates → Magic Link.** Sign-in uses a **6-digit code**, not a link, because mail scanners
    burn single-use links. Replace the template body with:
    ```html
    <h2>Your sign-in code</h2>
-   <p>Enter this code to sign in to Bahi:</p>
+   <p>Enter this code to sign in to Dulypaid:</p>
    <p style="font-size:28px;letter-spacing:6px;font-weight:bold">{{ .Token }}</p>
    <p>It expires in 1 hour. If you didn't ask for it, ignore this email.</p>
    ```
    Do the same for the **Confirm signup** template, which new users receive.
 7. **Auth → Providers → Email:** make sure Email is enabled. OTP length 6 is the default.
-8. File storage needs no setup: the private bucket `bahi-files` is created on the first upload.
+8. File storage needs no setup: the private bucket `dulypaid-files` is created on the first upload. To keep files
+   on Backblaze B2 instead, see [File storage on Backblaze B2](#file-storage-on-backblaze-b2).
 
 ## 3. Resend (email)
 
 Supabase's built-in email is limited to **2 emails an hour**, so this step is required for real users.
 
-1. Sign up at [resend.com](https://resend.com) → **Domains** → add `yourdomain.com` and add the DNS records it
+1. Sign up at [resend.com](https://resend.com) → **Domains** → add `dulypaid.in` and add the DNS records it
    shows (at your registrar). Wait for "Verified".
 2. **API Keys** → create one with "Sending access". Put it in `RESEND_API_KEY`.
-3. `EMAIL_FROM="Bahi <hello@yourdomain.com>"` (any address on the verified domain).
+3. `EMAIL_FROM="Dulypaid <hello@dulypaid.in>"` (any address on the verified domain).
 4. **Send Supabase's sign-in codes through Resend**, using either option:
    - **Easiest:** Resend → **Integrations** → **Supabase** → connect your project.
    - **Manual:** Supabase → Project Settings → Authentication → **SMTP Settings** → enable custom SMTP:
      host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key,
-     sender `hello@yourdomain.com`, name `Bahi`. Then raise the email rate limit
+     sender `hello@dulypaid.in`, name `Dulypaid`. Then raise the email rate limit
      (Authentication → Rate Limits) to around 100 per hour.
 
 Free tier: 3,000 emails a month, 100 a day. That covers about 80 daily digests. Upgrade Resend ($20/month) when you outgrow it.
@@ -75,17 +77,17 @@ Free tier: 3,000 emails a month, 100 a day. That covers about 80 daily digests. 
 
 1. Push this folder to a new **private** GitHub repo:
    ```bash
-   git remote add origin https://github.com/<you>/bahi.git
+   git remote add origin https://github.com/<you>/dulypaid.git
    git push -u origin main
    ```
 2. [vercel.com](https://vercel.com) → **Add New → Project** → import the repo. The framework is detected as Next.js.
 3. **Environment Variables:** add every non-empty line from `.env.local`, with
-   `APP_URL=https://yourdomain.com` and `EMAIL_FROM` on your domain. `CRON_SECRET` is already generated
+   `APP_URL=https://dulypaid.in` and `EMAIL_FROM` on your domain. `CRON_SECRET` is already generated
    in `.env.local`; use the same value.
-4. **Deploy.** Then Project → Settings → **Domains** → add `yourdomain.com` and follow the DNS instructions.
+4. **Deploy.** Then Project → Settings → **Domains** → add `dulypaid.in` and follow the DNS instructions.
 5. The daily job (`vercel.json`) runs at 08:00 IST: reminders, digests, and a keep-alive that stops the
    free Supabase project from pausing. Check it under Project → **Cron Jobs**.
-6. Sign in at `https://yourdomain.com/login` with the email in `PLATFORM_ADMIN_EMAILS`. `/admin` shows every
+6. Sign in at `https://dulypaid.in/login` with the email in `PLATFORM_ADMIN_EMAILS`. `/admin` shows every
    workspace and lets you give creators free Pro (handy for your first users).
 
 ## 5. Razorpay (when you're ready to charge)
@@ -101,7 +103,7 @@ Until these keys exist, everyone gets every feature ("early access"). Nothing br
 
    Prices shown in the app live in `src/lib/plans.ts`. Keep them in line with the plans.
 3. **Account & Settings → API Keys** → generate. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
-4. **Webhooks** → add `https://yourdomain.com/api/billing/webhook`, set a secret (any long random string) and
+4. **Webhooks** → add `https://dulypaid.in/api/billing/webhook`, set a secret (any long random string) and
    select the events `subscription.activated`, `subscription.charged`, `subscription.pending`,
    `subscription.halted`, `subscription.cancelled`, `subscription.completed` and `subscription.updated`.
    Put the secret in `RAZORPAY_WEBHOOK_SECRET`.
@@ -118,10 +120,38 @@ Until these keys exist, everyone gets every feature ("early access"). Nothing br
 - **Cloudflare Turnstile** (bot check on media-kit inquiries): create a widget for your domain and set
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. A honeypot and rate limits are already on without it.
 
+## File storage on Backblaze B2
+
+Deal files (contracts, briefs) go to Backblaze B2 when its four keys are set, and to Supabase Storage otherwise.
+B2 gives 10 GB free, then about $6.95 per TB a month. Nothing else in the app uses file storage.
+
+1. Sign up at [backblaze.com](https://www.backblaze.com/sign-up/cloud-storage) → **B2 Cloud Storage** → **Buckets** →
+   **Create a Bucket**. Name it (e.g. `dulypaid-files`), set **Files in Bucket** to **Private**, leave encryption on.
+   Copy the bucket's **Endpoint** (like `s3.us-east-005.backblazeb2.com`).
+2. **Application Keys** → **Add a New Application Key**: allow access to that bucket, **Read and Write**, and tick
+   **Allow List All Bucket Names**. Copy the **keyID** and **applicationKey** (the key is shown only once).
+3. Put them in `.env.local`:
+   ```bash
+   S3_ENDPOINT="s3.us-east-005.backblazeb2.com"
+   S3_BUCKET="dulypaid-files"
+   S3_ACCESS_KEY_ID="<keyID>"
+   S3_SECRET_ACCESS_KEY="<applicationKey>"
+   ```
+4. Run the one-time bucket setup. It makes the bucket private, allows browser uploads from `APP_URL` and
+   `localhost:3000`, and purges deleted files after a day (B2 otherwise keeps hidden old versions you'd pay for):
+   ```bash
+   node --env-file=.env.local scripts/b2-setup.mjs
+   ```
+   If it says the key can't update the bucket, run it once with your **Master Application Key** instead.
+   Run it again whenever `APP_URL` changes.
+5. Add the same four values in Vercel → Environment Variables and redeploy. Attach a file on a deal to check.
+
+The privacy policy names Backblaze B2 as a processor automatically when these keys are set.
+
 ## A demo workspace for sales calls
 
 ```bash
-SEED_EMAIL=you@yourdomain.com SEED_HANDLE=aanya-demo pnpm db:seed
+SEED_EMAIL=you@dulypaid.in SEED_HANDLE=aanya-demo pnpm db:seed
 ```
 This creates "Aanya Kapoor", a fictional creator with a realistic year of deals, invoices, an overdue payment,
 GST filings, affiliate links and a public media kit at `/c/aanya-demo`. Sign in as that email and switch to

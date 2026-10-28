@@ -49,7 +49,7 @@ export async function submitInquiry(raw: InquiryInput): Promise<ActionResult> {
 
     const h = await headers();
     const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
-    const ipHash = createHash("sha256").update(`${ip}:${process.env.CRON_SECRET ?? "bahi"}`).digest("hex").slice(0, 32);
+    const ipHash = createHash("sha256").update(`${ip}:${process.env.CRON_SECRET ?? "dulypaid"}`).digest("hex").slice(0, 32);
     if (!(await verifyTurnstile(v.turnstileToken, ip))) throw new UserError("Please complete the check and try again.");
 
     const ws = await prisma.workspace.findUnique({ where: { handle: v.handle.toLowerCase() } });

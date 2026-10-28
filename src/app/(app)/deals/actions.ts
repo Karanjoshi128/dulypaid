@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { runAction } from "@/lib/action";
+import { features } from "@/lib/env";
 import { actorName, UserError } from "@/lib/auth";
 import { addDays, isoToDate, todayISO } from "@/lib/dates";
 import { supplyTypeFor } from "@/lib/gst";
@@ -22,6 +23,7 @@ import { bps, id, isoDate, optHttpUrl, optIsoDate, optText, paise, reqText, stat
 import { logActivity, syncDealStage } from "@/lib/server/deal-ops";
 import { assertCanAddDeal } from "@/lib/server/plan";
 import { touchReminders } from "@/lib/server/notifications";
+import { removeObjects } from "@/lib/server/storage";
 
 const deliverableInput = z.object({
   type: z.enum(DELIVERABLE_TYPES),
@@ -215,10 +217,13 @@ export async function deleteDeal(dealId: string) {
         "This deal has issued invoices or payments, which your books need to keep. Mark it Lost or Closed instead.",
       );
     }
+    const files = await prisma.attachment.findMany({ where: { dealId, workspaceId: ctx.workspaceId }, select: { path: true } });
     await prisma.$transaction([
       prisma.invoice.deleteMany({ where: { dealId, number: null } }),
       prisma.deal.delete({ where: { id: dealId } }),
     ]);
+    // The rows went with the deal; remove the stored files too so nothing is left orphaned.
+    if (files.length && features.storage()) await removeObjects(files.map((f) => f.path)).catch(() => {});
     await touchReminders(ctx.workspaceId);
     revalidatePath("/deals");
     return null;
