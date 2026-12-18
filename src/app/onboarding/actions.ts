@@ -6,15 +6,18 @@ import { prisma } from "@/lib/prisma";
 import { getAuth, UserError, WORKSPACE_COOKIE } from "@/lib/auth";
 import { messageOf } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
-import { handleSchema, reqText, slugify, stateCode } from "@/lib/validation";
+import { handleSchema, optText, reqText, slugify, stateCode } from "@/lib/validation";
 import { tdsBpsFor, TDS_PRESETS } from "@/lib/finance";
 
 const schema = z.object({
   name: reqText(60, "Name"),
   handle: handleSchema,
-  stateCode,
+  // Every invoice needs it (place of supply), so it's asked up front.
+  stateCode: stateCode.refine((v) => v !== null, "Pick your state"),
   gstRegistered: z.boolean(),
+  /** 0 unless they said they have a manager or agency. */
   agencyFeePercent: z.number().min(0).max(50),
+  agencyName: optText(120).optional(),
   tdsPreset: z.enum(TDS_PRESETS.map((p) => p.id) as [string, ...string[]]),
 });
 
@@ -46,6 +49,7 @@ export async function createWorkspace(input: OnboardingInput): Promise<ActionRes
           stateCode: v.stateCode,
           gstRegistered: v.gstRegistered,
           defaultAgencyFeeBps: Math.round(v.agencyFeePercent * 100),
+          agencyName: v.agencyFeePercent > 0 ? (v.agencyName ?? null) : null,
           defaultTdsPreset: v.tdsPreset,
           defaultTdsBps: tdsBpsFor(v.tdsPreset, 1000),
           businessEmail: user.email,

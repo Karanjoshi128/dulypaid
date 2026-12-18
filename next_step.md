@@ -97,7 +97,7 @@ exposure on Edge routes, image-optimizer SVG bypass), fixed in 16.4.5+. `next bu
 
 **MSME interest rate.** RBI raised the repo rate to 6.00% on 4 Dec 2026, so the Bank Rate is 6.25% and MSME interest
 is 18.75% a year. The schema default is now 625 (was 550).
-- [ ] Run `pnpm db:push` so new workspaces get 6.25%.
+- [x] Run `pnpm db:push` so new workspaces get 6.25% (done 19 Dec 2026).
 - [ ] Existing workspaces: Settings → Defaults → "RBI bank rate" → 6.25%.
 
 **Audit.** 47 routes × 5 widths × light/dark plus interactions and 26 form flows. The only issue, the red count
@@ -112,8 +112,24 @@ UI next steps, in this order (details on page 00 of the drafts file):
 - [x] Pick a direction: **D4 Studio**, chosen 18 Dec 2026 and built the same day (`UI_STUDIO_PLAN.md`).
 - [ ] Deal page: the main button follows the money state (Raise invoice → Send reminder → Chase payment → Record payment).
   The overdue case is done: "Nudge <contact> on WhatsApp" on the deal page and the dashboard.
-- [ ] Invoice: hosted page with UPI QR and bank details, "opened" tracking. (WhatsApp nudge is done; an
-  invoice-page WhatsApp share is not.)
+- [x] Invoice: hosted page `/i/<token>` with UPI QR, bank details, "opened" tracking, "I've paid" claims, and a
+  WhatsApp share from the invoice page (19 Dec 2026).
 - [ ] Onboarding: ask for the latest brand deal first; ask for State and GST at the first invoice.
 - [x] Today page: action buttons from real data; the KPI cards are now one strip.
 - [ ] Reminders: a "Chasing" tab that shows what goes to brands and when.
+
+## 9. 19 Dec 2026: launch pass
+
+Full list in [LAUNCH_PLAN.md](LAUNCH_PLAN.md). In short:
+
+- Brand pay page `/i/<token>` on every issued invoice, linked from the invoice email and every nudge.
+- Landing page rebuilt: hero collage of the real product, five feature rows with HTML mockups, the ₹1 lakh
+  calculator, pricing, what we do and don't do, FAQ. Illustrations in `public/landing/`.
+- Payer history per brand ("usually pays 52 days after the invoice"), statement of account per brand, GST
+  threshold meter, usage-rights and exclusivity reminders, the shorter new-deal form, typed dates, a share
+  dialog when email isn't available, "Ready to send" invoices, onboarding and phone-nav fixes.
+- Production: schema pushed, and `joshikaran.work@gmail.com` (platform admin) owns the seeded "Aanya Kapoor"
+  workspace (`/c/aanya-demo` is the sample media kit the landing links to).
+
+Still needs Karan: Razorpay keys, R2 key rotation before `S3_*` goes to Vercel, `NEXT_PUBLIC_LEGAL_*`, a support
+inbox, Turnstile keys (optional), Vercel Pro before charging.

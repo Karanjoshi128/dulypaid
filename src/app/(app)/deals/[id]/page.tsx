@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { describePayer, payerHistory } from "@/lib/server/payer-history";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, ChevronLeft, Clock, ExternalLink, FilePlus2, FileText, Pencil } from "lucide-react";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { brandTint, initialsFor, Money, PayStatusPill, StagePill, StatusPill } from "@/components/bits";
 import { can, pageCtx } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { dateToISO, formatDay, formatDayShort, fyOf, relativeDay, todayISO } from "@/lib/dates";
+import { dateToISO, formatDay, formatDayShort, fyOf, instantToISO, relativeDay, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { stateName, SUPPLY_LABEL } from "@/lib/gst";
 import { tdsPreset } from "@/lib/finance";
@@ -24,6 +25,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { features } from "@/lib/env";
 import { getLimits } from "@/lib/server/plan";
 import { cn } from "@/lib/utils";
+import { ensureShareToken, shareUrl } from "@/lib/server/invoice-share";
 
 export const dynamic = "force-dynamic";
 
@@ -115,7 +117,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
     { invoiceId: null, dealId: deal.id, label: "Advance, before any invoice", outstanding: 0, tdsRemaining: 0 },
   ];
 
+  // How this payer has treated earlier invoices, from this workspace's own records.
+  const payerId = deal.billToId ?? deal.brandId;
+  const payerName = deal.billTo?.name ?? brand.name;
+  const ph = (await payerHistory(ctx.workspaceId, [payerId])).get(payerId);
+  const payer = ph ? describePayer(ph) : null;
+
   // The same reminder the invoice page sends, opened in WhatsApp.
+  const lateLink = canWrite && lateInvoice?.number ? shareUrl(await ensureShareToken(lateInvoice.id)) : null;
   const nudge =
     canWrite && lateInvoice?.number
       ? nudgeDraft({
@@ -127,13 +136,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
           dueOn: lateInvoice.due,
           today,
           msme: { enabled: ws.msmeRegistered, udyam: ws.udyamNumber, bankRateBps: ws.msmeBankRateBps },
+          link: lateLink,
         })
       : null;
   const nudgeTo = contact?.name.split(" ")[0] ?? brand.name;
   const interest =
     lateInvoice?.due && ws.msmeRegistered ? msmeInterest(lateOutstanding, lateInvoice.due, today, ws.msmeBankRateBps) : 0;
 
-  // "Where it stands": Booked · Content live · Invoice sent · Due · Paid.
+  // "Progress": Booked · Content live · Invoice sent · Due · Paid.
   const pipeline = deal.stage === "INBOUND" || deal.stage === "NEGOTIATING";
   const dels = deal.deliverables;
   const contentLive =
@@ -246,6 +256,15 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
             <h1 className="headline col-span-2 text-[2.125rem] break-words sm:col-span-1 sm:col-start-2 sm:self-start sm:text-[3.25rem]">
               {deal.title}
             </h1>
+            {ph && payer && (
+              <p className="text-muted-foreground col-span-2 text-sm font-medium sm:col-span-1 sm:col-start-2">
+                <span className="text-foreground font-semibold">
+                  {payerName}: {payer.headline.charAt(0).toLowerCase() + payer.headline.slice(1)}
+                </span>
+                {payer.onTime && ` · ${payer.onTime}`} · {payer.basis.charAt(0).toLowerCase() + payer.basis.slice(1)}
+                {ph.overdueNow > 0 && ` · ${plural(ph.overdueNow, "invoice")} overdue now`}
+              </p>
+            )}
           </div>
 
           <div className="flex w-full flex-wrap items-center gap-2.5 lg:w-auto lg:shrink-0 lg:flex-nowrap">
@@ -288,7 +307,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         <div className="min-w-0 space-y-6">
           <SliceCard b={b} agencyFeeBps={deal.agencyFeeBps} agencyName={deal.agencyName} gstBps={deal.gstBps} supplyType={deal.supplyType} />
 
-          <Panel id="stands" title="Where it stands">
+          <Panel id="stands" title="Progress">
             <Tracker steps={steps} />
 
             {overdue && (
@@ -426,7 +445,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
                   <span aria-hidden className="bg-card absolute top-1.5 -left-[1.62rem] size-2.5 rounded-full border-2 border-[var(--border)]" />
                   <p className="text-sm font-medium">{a.message}</p>
                   <p className="text-muted-foreground figure mt-0.5 text-[0.6875rem]">
-                    {formatDay(a.createdAt.toISOString().slice(0, 10))}
+                    {formatDay(instantToISO(a.createdAt))}
                     {a.actor ? ` · ${a.actor}` : ""}
                   </p>
                 </li>
@@ -449,7 +468,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
 
           <Panel
             id="fine-print"
-            title="The fine print"
+            title="Deal details"
             action={
               canWrite && (
                 <Button render={<Link href={`/deals/${deal.id}/edit`} />} variant="outline" size="sm">
@@ -500,6 +519,16 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
                   v={
                     <a href={`mailto:${contact.email}`} className="break-all hover:underline">
                       {contact.email}
+                    </a>
+                  }
+                />
+              )}
+              {contact?.phone && (
+                <FineRow
+                  k="Phone"
+                  v={
+                    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="figure hover:underline">
+                      {contact.phone}
                     </a>
                   }
                 />

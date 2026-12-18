@@ -78,7 +78,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
             Nothing slips <em>through.</em>
           </>
         }
-        description={`Payment reminders ${ctx.workspace.reminderLeadDays} days before a due date, overdue alerts the day after. GST returns, advance tax, TDS checks, drafts, approvals and go-lives too. ${unread} unread${overdue ? `, ${overdue} overdue` : ""}.`}
+        description={`Payment reminders ${ctx.workspace.reminderLeadDays} days before a due date, overdue alerts the day after. GST returns, advance tax, TDS checks, drafts, approvals, go-lives and rights ending too. ${unread} unread${overdue ? `, ${overdue} overdue` : ""}.`}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
@@ -121,8 +121,9 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
               <li>Payments {ctx.workspace.reminderLeadDays} days before they&apos;re due, then daily once late, with MSME interest if you&apos;re registered.</li>
               <li>Deals where everything is live but no invoice exists yet.</li>
               <li>Draft deadlines, approvals waiting 3+ days, and go-lives.</li>
+              <li>Exclusivity and usage rights two weeks before they end, and on the day.</li>
               <li>TDS to confirm in Form 168 once the brand&apos;s quarterly return is due.</li>
-              <li>GSTR-1, GSTR-3B, advance tax and your return, until you mark them filed.</li>
+              <li>GSTR-1, GSTR-3B, advance tax and your return, until you mark them filed or paid.</li>
             </ul>
           </section>
         </aside>

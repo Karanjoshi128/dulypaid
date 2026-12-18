@@ -91,6 +91,8 @@ export function invoiceEmail(opts: {
   total: number;
   dueOn: string | null;
   message: string;
+  /** Brand-facing page with UPI and bank details. */
+  link?: string | null;
 }) {
   const html = layout({
     preheader: `Invoice ${opts.number} from ${opts.sellerName}`,
@@ -100,10 +102,11 @@ export function invoiceEmail(opts: {
 <tr><td style="padding:0 14px 12px;font-size:13px;color:#6b655a">Amount</td><td style="padding:0 14px 12px;text-align:right;font-family:Menlo,Consolas,monospace;font-weight:bold">${esc(formatINR(opts.total, { paise: true }))}</td></tr>
 ${opts.dueOn ? `<tr><td style="padding:0 14px 12px;font-size:13px;color:#6b655a">Due</td><td style="padding:0 14px 12px;text-align:right">${esc(formatDay(opts.dueOn))}</td></tr>` : ""}
 </table>
-<p style="font-size:12px;color:#6b655a;margin:10px 0 0">The invoice is attached as a PDF.</p>`,
+${opts.link ? `<p style="margin:18px 0 6px"><a href="${esc(opts.link)}" style="display:inline-block;background:#25170e;color:#fbf3e8;text-decoration:none;font-weight:bold;padding:11px 18px;border-radius:12px">View and pay online</a></p>` : ""}
+<p style="font-size:12px;color:#6b655a;margin:10px 0 0">The invoice is attached as a PDF.${opts.link ? " The link above has UPI and bank details, and lets you mark it paid." : ""}</p>`,
     footer: `Sent by ${esc(opts.sellerName)} using ${esc(APP_NAME)}. Reply to this email to reach them directly.`,
   });
-  return { html, text: `${opts.message}\n\nInvoice ${opts.number}: ${formatINR(opts.total, { paise: true })}${opts.dueOn ? `, due ${formatDay(opts.dueOn)}` : ""}.\nThe invoice is attached.` };
+  return { html, text: `${opts.message}\n\nInvoice ${opts.number}: ${formatINR(opts.total, { paise: true })}${opts.dueOn ? `, due ${formatDay(opts.dueOn)}` : ""}.\nThe invoice is attached.${opts.link ? `\nView and pay online: ${opts.link}` : ""}` };
 }
 
 // ---- Payment nudge to a brand (plain, human)

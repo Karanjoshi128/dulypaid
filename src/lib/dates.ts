@@ -83,6 +83,9 @@ const fmtMonth = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "sho
 const fmtMonthOnly = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "short" });
 const fmtWeekday = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" });
 
+/** ICU's en-IN writes "Sept"; every other month is three letters. */
+const sep = (s: string) => s.replace("Sept", "Sep");
+
 function asDate(v: string | Date): Date {
   return typeof v === "string" ? new Date(`${v}T00:00:00Z`) : v;
 }
@@ -90,23 +93,23 @@ function asDate(v: string | Date): Date {
 /** "24 Oct 2026" */
 export function formatDay(v: string | Date | null | undefined, fallback = "-"): string {
   if (!v) return fallback;
-  return fmtLong.format(asDate(v)).replace(/,/g, "");
+  return sep(fmtLong.format(asDate(v)).replace(/,/g, ""));
 }
 
 /** "24 Oct" */
 export function formatDayShort(v: string | Date | null | undefined, fallback = "-"): string {
   if (!v) return fallback;
-  return fmtShort.format(asDate(v));
+  return sep(fmtShort.format(asDate(v)));
 }
 
 /** "Oct 2026" */
 export function formatMonth(v: string | Date): string {
-  return fmtMonth.format(asDate(typeof v === "string" && v.length === 7 ? `${v}-01` : v)).replace(/,/g, "");
+  return sep(fmtMonth.format(asDate(typeof v === "string" && v.length === 7 ? `${v}-01` : v)).replace(/,/g, ""));
 }
 
 /** "Oct" */
 export function formatMonthShort(v: string): string {
-  return fmtMonthOnly.format(asDate(v.length === 7 ? `${v}-01` : v));
+  return sep(fmtMonthOnly.format(asDate(v.length === 7 ? `${v}-01` : v)));
 }
 
 export function weekdayShort(iso: string): string {

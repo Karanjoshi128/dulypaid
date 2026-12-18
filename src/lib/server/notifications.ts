@@ -8,10 +8,16 @@ import { deliverableLabel } from "@/lib/labels";
 
 const SYNC_EVERY_MS = 10 * 60 * 1000;
 /** Notifications created outside the reminders engine. */
-const MANUAL_KEY = /^inquiry:/;
+/** Event notifications (inquiries, brand opened / says paid) stay until read, then a week. */
+const MANUAL_KEY = /^(inquiry|opened|brandpaid):/;
 /** Deadlines missed this long ago stop nagging (they were likely filed elsewhere). */
 const LATE_LOOKBACK_DAYS = 60;
 
+/**
+ * Tax settings for the calendar. Deadlines before the workspace joined are
+ * left out of deadlinesBetween() (reminders, Home, calendar), so a new creator
+ * isn't shown as late on dates that passed before they signed up.
+ */
 export function taxSettingsOf(ws: Workspace, presumptive = false): TaxSettings {
   return {
     gstRegistered: ws.gstRegistered,
@@ -21,6 +27,7 @@ export function taxSettingsOf(ws: Workspace, presumptive = false): TaxSettings {
     trackAdvanceTax: ws.trackAdvanceTax,
     presumptive,
     itrDueOn: ws.itrDueOn,
+    trackFrom: instantToISO(ws.createdAt),
   };
 }
 
@@ -46,6 +53,7 @@ export async function buildReminderInput(ws: Workspace, today = todayISO()): Pro
         title: true,
         stage: true,
         exclusivityUntil: true,
+        usageRightsUntil: true,
         brand: { select: { name: true } },
         invoices: { where: { status: { in: ["ISSUED", "SENT"] } }, select: { id: true } },
         deliverables: { select: { status: true, wentLiveOn: true, goLiveOn: true } },
@@ -124,6 +132,7 @@ export async function buildReminderInput(ws: Workspace, today = todayISO()): Pro
         hasLiveInvoice: d.invoices.length > 0,
         allLiveOn: all ? liveDates[liveDates.length - 1] ?? null : null,
         exclusivityUntil: dateToISO(d.exclusivityUntil),
+        usageRightsUntil: dateToISO(d.usageRightsUntil),
       };
     }),
     deliverables: deliverables.map((v) => ({

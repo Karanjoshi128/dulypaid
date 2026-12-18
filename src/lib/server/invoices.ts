@@ -6,6 +6,7 @@ import { dateToISO, fyOf } from "@/lib/dates";
 import { formatInvoiceNumber } from "@/lib/invoice-number";
 import { docKind, type BuyerSnapshot, type InvoiceDoc, type SellerSnapshot } from "@/lib/invoice-doc";
 import type { SupplyType } from "@/lib/gst";
+import { newShareToken } from "@/lib/server/invoice-share";
 
 type Tx = Prisma.TransactionClient;
 
@@ -102,7 +103,7 @@ export async function issueInTx(tx: Tx, ws: Workspace, invoiceId: string, issueO
   const number = await assignNumber(tx, ws, { id: invoiceId, issueOn });
   await tx.invoice.update({
     where: { id: invoiceId },
-    data: { seller: { ...sellerSnapshot(ws) }, buyer: { ...buyerSnapshot(brand) } },
+    data: { seller: { ...sellerSnapshot(ws) }, buyer: { ...buyerSnapshot(brand) }, shareToken: newShareToken() },
   });
   return number;
 }

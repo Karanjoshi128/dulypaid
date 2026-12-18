@@ -2,17 +2,19 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { HeaderFrame } from "@/components/marketing/header-frame";
 import { APP_NAME, APP_SLOGAN, CONTACT_EMAIL, LEGAL_ENTITY } from "@/lib/brand";
 
 const NAV = [
-  { href: "/#features", label: "How it works" },
-  { href: "/#media-kit", label: "Media kit" },
+  { href: "/#how", label: "How it works" },
+  { href: "/#features", label: "Features" },
   { href: "/#pricing", label: "Pricing" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
-    <header className="bg-background/85 supports-backdrop-filter:bg-background/75 sticky top-0 z-40 backdrop-blur-xl">
+    <HeaderFrame>
       <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-8 px-5 sm:px-8 lg:h-[4.5rem] xl:px-[4.5rem]">
         <Link href="/" aria-label={`${APP_NAME} home`} className="shrink-0 rounded-lg">
           <Logo size={30} />
@@ -38,14 +40,14 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
               >
                 Log in
               </Link>
-              <Button render={<Link href="/login" />} size="sm">
+              <Button render={<Link href="/login" />} size="sm" className="pop-press shadow-pop-sm">
                 Start free
               </Button>
             </>
           )}
         </div>
       </div>
-    </header>
+    </HeaderFrame>
   );
 }
 
@@ -53,9 +55,10 @@ const FOOTER: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: "Product",
     links: [
-      { href: "/#features", label: "How it works" },
-      { href: "/#media-kit", label: "Media kit" },
-      { href: "/#india", label: "Tax rules" },
+      { href: "/#how", label: "How it works" },
+      { href: "/#features", label: "Features" },
+      { href: "/#india", label: "Indian tax rules" },
+      { href: "/c/aanya-demo", label: "Sample media kit" },
       { href: "/#pricing", label: "Pricing" },
       { href: "/#faq", label: "FAQ" },
       { href: "/login", label: "Log in" },
@@ -84,8 +87,8 @@ export function SiteFooter() {
             <em className="text-brand-ink italic">paid.</em>
           </p>
           <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
-            The business back-office for Indian creators: brand deals, GST invoices, payments, TDS, tax deadlines,
-            affiliates and a media kit, in one ledger.
+            The back office for Indian creators: brand deals, GST invoices, payment reminders, TDS, tax deadlines,
+            affiliate links and a media kit, in one place.
           </p>
         </div>
         {FOOTER.map((col) => (
@@ -103,6 +106,10 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
+      <p className="text-muted-foreground mx-auto max-w-[90rem] px-5 pb-5 text-xs leading-relaxed sm:px-8 xl:px-[4.5rem]">
+        {APP_NAME} is not a bank, payment app or tax adviser. Brands pay you directly; we never hold your money. Tax
+        figures are the standard arithmetic for your records; confirm anything unusual with your CA.
+      </p>
       <div className="text-muted-foreground mx-auto flex max-w-[90rem] flex-wrap justify-between gap-3 border-t-[1.5px] px-5 py-5 text-xs sm:px-8 xl:px-[4.5rem]">
         <span>
           © {year} {LEGAL_ENTITY}

@@ -7,6 +7,7 @@ import { addDays, todayISO } from "@/lib/dates";
 import { sellerProblems } from "@/lib/server/invoices";
 import { prefillFromDeal } from "@/lib/server/invoice-prefill";
 import { InvoiceForm, type InvoiceFormValues } from "../invoice-form";
+import { sellerDetails } from "../seller-details";
 
 export const metadata: Metadata = { title: "New invoice" };
 export const dynamic = "force-dynamic";
@@ -39,6 +40,10 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
     };
 
   const problems = sellerProblems(ws);
+  const back = new URLSearchParams();
+  if (sp.deal) back.set("deal", sp.deal);
+  if (sp.brand) back.set("brand", sp.brand);
+  const returnTo = `/invoices/new${back.size ? `?${back}` : ""}`;
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
@@ -56,6 +61,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
         initial={initial}
         brands={brands}
         problems={problems}
+        seller={{ details: sellerDetails(ws), canEdit: can(ctx.role, "settings"), returnTo }}
         workspace={{ gstRegistered: ws.gstRegistered, stateCode: ws.stateCode, sacCode: ws.sacCode }}
       />
     </div>

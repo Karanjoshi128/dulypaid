@@ -10,7 +10,8 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy" updated="25 October 2026">
       <p>
-        {APP_NAME} is operated by {LEGAL_ENTITY} (&ldquo;we&rdquo;). This policy explains what personal data we collect when
+        {LEGAL_ENTITY === APP_NAME ? <>{APP_NAME} (&ldquo;we&rdquo;)</> : <>{APP_NAME} is operated by {LEGAL_ENTITY} (&ldquo;we&rdquo;).</>}{" "}
+        {LEGAL_ENTITY === APP_NAME ? "is a product made in India. This policy" : "This policy"} explains what personal data we collect when
         you use {APP_NAME}, why, and the choices you have. It is written to meet the Digital Personal Data Protection Act,
         2023 and the Information Technology Act, 2000.
       </p>

@@ -7,9 +7,9 @@ import { runAction } from "@/lib/action";
 import { actorName, UserError } from "@/lib/auth";
 import { addDays, dateToISO, diffDays, fyOf, isoToDate, todayISO } from "@/lib/dates";
 import { invoiceTotals } from "@/lib/finance";
-import { supplyTypeFor, OUTSIDE_INDIA } from "@/lib/gst";
+import { gstinState, supplyTypeFor, OUTSIDE_INDIA } from "@/lib/gst";
 import { formatINR, MAX_PAISE } from "@/lib/money";
-import { bps, id, isoDate, optIsoDate, optText, paise, stateCode } from "@/lib/validation";
+import { bps, id, isoDate, optGstin, optIfsc, optIsoDate, optPan, optText, optUpi, paise, reqText, stateCode } from "@/lib/validation";
 import { logActivity } from "@/lib/server/deal-ops";
 import { touchReminders } from "@/lib/server/notifications";
 import { assertCanIssueInvoice, assertFeature } from "@/lib/server/plan";
@@ -23,6 +23,7 @@ import {
 import { invoiceFileName, renderInvoicePdf } from "@/lib/server/invoice-pdf";
 import { sendEmail } from "@/lib/server/email";
 import { invoiceEmail, nudgeEmail } from "@/lib/server/email-templates";
+import { ensureShareToken, shareUrl } from "@/lib/server/invoice-share";
 
 const itemInput = z.object({
   description: z.string().trim().min(1, "Describe each line").max(500),
@@ -253,12 +254,14 @@ export async function emailInvoice(invoiceId: string, raw: z.input<typeof emailS
     const { inv, doc } = loaded;
     if (!doc.number || inv.status === "CANCELLED" || inv.status === "DRAFT") throw new UserError("Issue the invoice before sending it.");
     const pdf = await renderInvoicePdf(doc);
+    const link = shareUrl(await ensureShareToken(inv.id));
     const mail = invoiceEmail({
       sellerName: doc.seller.legalName || doc.seller.name,
       number: doc.number,
       total: doc.total,
       dueOn: doc.dueOn,
       message: v.message,
+      link,
     });
     const replyTo = ctx.workspace.businessEmail || ctx.email;
     await sendEmail({
@@ -317,6 +320,67 @@ export async function sendNudge(invoiceId: string, raw: z.input<typeof nudgeSche
       });
     }
     revalidatePath(`/invoices/${invoiceId}`);
+    return null;
+  });
+}
+
+// ------------------------------------------------- invoice details (inline)
+
+const detailsInput = z.object({
+  legalName: reqText(160, "Legal name"),
+  pan: optPan,
+  addressLine1: reqText(160, "Address"),
+  city: optText(80),
+  pincode: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim() : null))
+    .refine((v) => v === null || /^\d{6}$/.test(v), "PIN codes have 6 digits"),
+  stateCode: stateCode.refine((v) => v !== null, "Pick your state"),
+  /** Sent only when GST-registered. */
+  gstin: optGstin.optional(),
+  /** Sent only when no bank or UPI details are saved yet. */
+  bank: z
+    .object({
+      bankAccountName: optText(120),
+      bankAccountNumber: z
+        .string()
+        .nullish()
+        .transform((v) => (v ? v.replace(/\s/g, "") : null))
+        .refine((v) => v === null || /^\d{9,18}$/.test(v), "Account numbers have 9-18 digits"),
+      bankIfsc: optIfsc,
+      upiId: optUpi,
+    })
+    .optional(),
+});
+
+export type InvoiceDetailsInput = z.input<typeof detailsInput>;
+
+/** The business details an invoice needs, saved from the invoice form so nobody has to leave it. */
+export async function saveInvoiceDetails(raw: InvoiceDetailsInput) {
+  return runAction("settings", async (ctx) => {
+    const v = detailsInput.parse(raw);
+    const ws = ctx.workspace;
+    const gstin = ws.gstRegistered ? (v.gstin ?? ws.gstin) : null;
+    if (ws.gstRegistered && !gstin) throw new UserError("Add your GSTIN, or switch off GST registration in Settings, Business.");
+    if (gstin && gstinState(gstin) !== v.stateCode) throw new UserError("Your GSTIN's first two digits don't match the state you picked.");
+    if (v.bank && v.bank.bankAccountNumber && !v.bank.bankIfsc) throw new UserError("Add the IFSC with the account number.");
+    await prisma.workspace.update({
+      where: { id: ws.id },
+      data: {
+        legalName: v.legalName,
+        ...(v.pan ? { pan: v.pan } : {}),
+        addressLine1: v.addressLine1,
+        city: v.city,
+        pincode: v.pincode,
+        stateCode: v.stateCode,
+        ...(ws.gstRegistered ? { gstin } : {}),
+        ...(v.bank ?? {}),
+      },
+    });
+    await touchReminders(ws.id);
+    revalidatePath("/settings", "layout");
+    revalidatePath("/invoices", "layout");
     return null;
   });
 }

@@ -7,7 +7,18 @@ import { BrandMonogram, Money, PayStatusPill } from "@/components/bits";
 import { ColumnChart, type Column } from "@/components/column-chart";
 import { can, pageCtx } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { addDays, currentFY, dateToISO, diffDays, formatDay, formatDayShort, fyRange, isValidFY, recentFYs, todayISO } from "@/lib/dates";
+import {
+  addDays,
+  currentFY,
+  dateToISO,
+  diffDays,
+  formatDay as fmtDay,
+  formatDayShort as fmtDayShort,
+  fyRange,
+  isValidFY,
+  recentFYs,
+  todayISO,
+} from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { PAYMENT_MODE_LABEL } from "@/lib/labels";
 import { invoicePayStatus, type PayStatus } from "@/lib/status";
@@ -17,6 +28,12 @@ import { PaymentRowMenu } from "./payment-row-menu";
 
 export const metadata: Metadata = { title: "Payments" };
 export const dynamic = "force-dynamic";
+
+// en-IN writes September as "Sept"; the app uses three letters everywhere.
+const formatDay = (v: string | Date | null) => fmtDay(v).replace("Sept", "Sep");
+const formatDayShort = (v: string | Date | null) => fmtDayShort(v).replace("Sept", "Sep");
+/** KPI tiles show whole rupees. */
+const wholeRupees = (paise: number) => Math.round(paise / 100) * 100;
 
 export default async function PaymentsPage({
   searchParams,
@@ -83,7 +100,9 @@ export default async function PaymentsPage({
   const status = tabs.some((t) => t.value === sp.status) ? sp.status! : "all";
   const shown = rows.filter(tabs.find((t) => t.value === status)!.match);
 
-  const totalOpen = rows.reduce((s, r) => s + r.outstanding, 0);
+  // Every figure in the strip is on one basis: what lands in your bank (invoice balance less
+  // the TDS the brand still deducts). The invoice balance incl. GST shows per row.
+  const toCome = rows.reduce((s, r) => s + r.expectedBank, 0);
   const overdue = rows.filter((r) => r.status === "OVERDUE");
   const overdueSum = overdue.reduce((s, r) => s + r.expectedBank, 0);
   const in30 = rows.filter((r) => r.dueOn && r.dueOn >= today && r.dueOn <= addDays(today, 30)).reduce((s, r) => s + r.expectedBank, 0);
@@ -128,29 +147,40 @@ export default async function PaymentsPage({
         }
         description={
           rows.length
-            ? `${formatINR(totalOpen)} outstanding across ${rows.length} invoice${rows.length === 1 ? "" : "s"}${overdue.length ? `, ${overdue.length} overdue` : ""}.`
+            ? `${formatINR(wholeRupees(toCome))} still to land in your bank from ${rows.length} invoice${rows.length === 1 ? "" : "s"}${overdue.length ? `, ${overdue.length} overdue` : ""}.`
             : "Nothing outstanding. Every issued invoice is settled."
         }
         actions={canWrite && <RecordPaymentButton options={payable} today={today} variant="default" defaultOpen={sp.record === "1"} />}
       />
 
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-[var(--border)] lg:grid-cols-4">
-        {[
-          { k: "Outstanding", v: totalOpen, sub: "incl. GST, before TDS" },
-          { k: "Overdue", v: overdueSum, sub: `${overdue.length} invoice${overdue.length === 1 ? "" : "s"} late`, tone: overdueSum > 0 ? ("neg" as const) : undefined },
-          { k: "Next 30 days", v: in30, sub: "expected in bank" },
-          { k: `Received · FY ${fy}`, v: receivedFy, sub: `${formatINR(tdsFy)} TDS deducted`, tone: "pos" as const },
-        ].map((t) => (
-          <div key={t.k} className="bg-card p-4 sm:p-5">
-            <div className="label-caps">{t.k}</div>
-            <Money paise={t.v} tone={t.v > 0 ? t.tone : undefined} className="mt-2 block text-xl font-medium sm:text-2xl" />
-            <div className="text-muted-foreground mt-1 text-xs">{t.sub}</div>
-          </div>
-        ))}
+      <section aria-labelledby="pay-basis" className="space-y-2.5">
+        <p id="pay-basis" className="text-muted-foreground text-xs font-semibold">
+          Lands in your bank: invoice total incl. GST, less TDS
+        </p>
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-[var(--border)] lg:grid-cols-4">
+          {[
+            { k: "Still to come", v: toCome, sub: `${rows.length} open invoice${rows.length === 1 ? "" : "s"}` },
+            { k: "Overdue", v: overdueSum, sub: `${overdue.length} invoice${overdue.length === 1 ? "" : "s"} late`, tone: overdueSum > 0 ? ("neg" as const) : undefined },
+            { k: "Next 30 days", v: in30, sub: "due by " + formatDayShort(addDays(today, 30)) },
+            { k: `Received · FY ${fy}`, v: receivedFy, sub: tdsFy > 0 ? `plus ${formatINR(wholeRupees(tdsFy))} TDS to claim` : "no TDS deducted", tone: "pos" as const },
+          ].map((t) => (
+            <div key={t.k} className="bg-card p-4 sm:p-5">
+              <div className="label-caps">{t.k}</div>
+              <Money paise={wholeRupees(t.v)} tone={t.v > 0 ? t.tone : undefined} className="mt-2 block text-xl font-medium sm:text-2xl" />
+              <div className="text-muted-foreground mt-1 text-xs">{t.sub}</div>
+            </div>
+          ))}
+        </div>
       </section>
 
-      <Section title="Cash-flow forecast" description="What should land in your bank each week, after TDS. Hover a column for the brands.">
-        <ColumnChart columns={weeks} valueLabel="Expected" ariaLabel="Expected bank credits by week" thinLabels />
+      <Section title="Cash-flow forecast" description="What should land in your bank each week, after TDS. Tap or point at a column for the brands.">
+        <ColumnChart
+          columns={weeks}
+          valueLabel="Expected"
+          ariaLabel="Expected bank credits by week"
+          emptyNote="Nothing is late and nothing falls due in the next eight weeks."
+          thinLabels
+        />
       </Section>
 
       <div className="space-y-4">
@@ -192,11 +222,11 @@ export default async function PaymentsPage({
                     </div>
                     <div className="hidden text-right @4xl:block">
                       <Money paise={r.outstanding} className="text-sm" />
-                      <div className="text-muted-foreground text-[0.6875rem]">outstanding</div>
+                      <div className="text-muted-foreground text-[0.6875rem]">left on invoice, incl. GST</div>
                     </div>
                     <div className="text-right">
                       <Money paise={r.expectedBank} className="text-sm font-medium" />
-                      <div className="text-muted-foreground text-[0.6875rem]">to your bank</div>
+                      <div className="text-muted-foreground text-[0.6875rem]">lands in your bank</div>
                     </div>
                     <div className="flex justify-end @max-4xl:col-start-2 @max-4xl:col-end-4 @max-4xl:justify-between">
                       <span className={cn("figure text-xs @4xl:hidden", r.status === "OVERDUE" ? "text-late-ink" : "text-muted-foreground")}>

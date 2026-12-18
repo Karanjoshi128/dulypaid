@@ -101,7 +101,7 @@ export function DeliverablesPanel({
   return (
     <Panel
       id="made"
-      title="What you made"
+      title="Deliverables"
       description={items.length === 0 ? "What you owe the brand." : `${liveCount} of ${items.length} live`}
       action={
         canWrite && (

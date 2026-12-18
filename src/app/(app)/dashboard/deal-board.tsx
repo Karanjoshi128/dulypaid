@@ -78,18 +78,65 @@ export function DealCard({ card }: { card: BoardCard }) {
   );
 }
 
-/** Talking · Creating · Live, not paid · Paid. Stacks on phones, 2×2 on tablets, four across on desktop. */
+/** How many cards a column shows on a phone before "N more". */
+const PHONE_CAP = 3;
+
+/**
+ * Talking · Creating · Live, not paid · Paid. On phones the columns sit side by side in a
+ * horizontal swipe, three cards each; 2×2 on tablets, four across on desktop.
+ */
 export function DealBoard({ columns }: { columns: BoardColumn[] }) {
+  const filled = columns.filter((c) => c.cards.length > 0).length;
+  const someCards = filled > 0;
+  // A single column with cards takes the full phone width; there is nothing to swipe to.
+  const onlyOne = filled === 1;
   return (
     <section aria-labelledby="board-title">
       <h2 id="board-title" className="sr-only">
         Deal board
       </h2>
-      <div className="grid items-start gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Phone: counts at a glance; a column with cards is a jump to it in the swipe below. */}
+      <ul className="mb-2.5 flex flex-wrap gap-1 sm:hidden" aria-label="Deals per column">
+        {columns.map((col) => {
+          const chip = cn(
+            "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/45",
+            col.tinted ? "bg-brand/10 dark:bg-brand/[0.09]" : "bg-canvas",
+            col.cards.length === 0 && "text-muted-foreground",
+          );
+          const body = (
+            <>
+              {col.title}
+              <span className="bg-card grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem]">{col.total}</span>
+            </>
+          );
+          return (
+            <li key={col.key}>
+              {col.cards.length > 0 ? (
+                <a href={`#board-${col.key}`} className={chip}>
+                  {body}
+                </a>
+              ) : (
+                <span className={chip}>{body}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {/* `relative` keeps the sr-only counts (absolutely placed) inside the swipe; without it they
+          widen the page on phones. Empty columns hide on phones: the counts above already say 0. */}
+      <div className="scrollbar-none relative -mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
         {columns.map((col) => (
           <div
             key={col.key}
-            className={cn("flex min-w-0 flex-col gap-2.5 rounded-[22px] p-3", col.tinted ? "bg-brand/10 dark:bg-brand/[0.09]" : "bg-canvas")}
+            id={`board-${col.key}`}
+            className={cn(
+              "flex w-[82%] min-w-0 shrink-0 snap-start scroll-mt-20 flex-col gap-2.5 rounded-[22px] p-3 sm:w-auto",
+              col.tinted ? "bg-brand/10 dark:bg-brand/[0.09]" : "bg-canvas",
+              col.cards.length === 0 && someCards && "max-sm:hidden",
+              onlyOne && "max-sm:w-full",
+              // Phone: the money column leads the swipe.
+              col.tinted && "max-sm:order-first",
+            )}
           >
             <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
               <h3 className="truncate text-[0.9375rem] font-extrabold">{col.title}</h3>
@@ -106,24 +153,33 @@ export function DealBoard({ columns }: { columns: BoardColumn[] }) {
               </p>
             ) : (
               <ul className="flex flex-col gap-2.5">
-                {col.cards.map((c) => (
-                  <li key={c.id}>
+                {col.cards.map((c, i) => (
+                  <li key={c.id} className={cn(i >= PHONE_CAP && "max-sm:hidden")}>
                     <DealCard card={c} />
                   </li>
                 ))}
               </ul>
             )}
-            {col.total > col.cards.length && (
-              <Link
-                href={col.moreHref}
-                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 self-start rounded-md px-1 text-xs font-bold"
-              >
-                {col.total - col.cards.length} more in {col.title} <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            )}
+            <MoreLink col={col} hidden={Math.max(0, col.total - Math.min(col.cards.length, PHONE_CAP))} className="sm:hidden" />
+            <MoreLink col={col} hidden={col.total - col.cards.length} className="max-sm:hidden" />
           </div>
         ))}
       </div>
     </section>
+  );
+}
+
+function MoreLink({ col, hidden, className }: { col: BoardColumn; hidden: number; className?: string }) {
+  if (hidden <= 0) return null;
+  return (
+    <Link
+      href={col.moreHref}
+      className={cn(
+        "text-muted-foreground hover:text-foreground inline-flex items-center gap-1 self-start rounded-md px-1 text-xs font-bold",
+        className,
+      )}
+    >
+      {hidden} more in {col.title} <ArrowRight className="size-3.5" aria-hidden />
+    </Link>
   );
 }

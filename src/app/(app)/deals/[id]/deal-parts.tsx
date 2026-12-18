@@ -59,7 +59,7 @@ export function WhatsAppGlyph({ className }: { className?: string }) {
   );
 }
 
-// ---- "Your ₹X, sliced": where the locked value goes.
+// ---- "Your ₹X, sliced": where the deal amount goes.
 
 function arc(c: number, r: number, a0: number, a1: number) {
   const x0 = c + r * Math.cos(a0);
@@ -124,7 +124,9 @@ export function SliceCard({
           },
         ]
       : []),
-    ...(b.tds > 0 ? [{ label: "TDS, you get it back", value: b.tds, swatch: "bg-mari", stroke: "stroke-mari" }] : []),
+    ...(b.tds > 0
+      ? [{ label: "TDS, counted towards your income tax", value: b.tds, swatch: "bg-mari", stroke: "stroke-mari" }]
+      : []),
   ];
 
   return (
@@ -160,15 +162,20 @@ export function SliceCard({
               <p className="mt-1 text-xs leading-relaxed text-[#fbefe2]/80">
                 {hasGst ? (
                   <>
-                    Includes {formatINR(b.gst)} GST that you pay to the government with{" "}
+                    More than you keep because it includes {formatINR(b.gst)} GST, which you pay to the government with{" "}
                     <span className="whitespace-nowrap">GSTR-3B</span>.
                   </>
                 ) : supplyType === "EXPORT" ? (
                   <>Export of services under LUT: zero-rated, no GST charged.</>
                 ) : (
-                  <>No GST: you&apos;re not GST-registered, so this is a bill of supply.</>
+                  <>No GST is charged because you&apos;re not GST-registered.</>
                 )}
-                {b.tds > 0 && <> The brand holds back {formatINR(b.tds)} TDS.</>}
+                {b.tds > 0 && (
+                  <>
+                    {" "}The brand holds back {formatINR(b.tds)} as TDS. It&apos;s credited against your income tax, so you claim
+                    it when you file your return.
+                  </>
+                )}
               </p>
             </div>
 
@@ -201,7 +208,7 @@ export function SliceCard({
   );
 }
 
-// ---- "Where it stands": the five steps from booking to money in the bank.
+// ---- "Progress": the five steps from booking to money in the bank.
 
 export type StepState = "done" | "late" | "todo";
 export interface Step {

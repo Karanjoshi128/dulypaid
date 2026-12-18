@@ -19,7 +19,7 @@ const fileMeta = z.object({
 
 export async function createUpload(dealId: string, raw: z.input<typeof fileMeta>) {
   return runAction("write", async (ctx) => {
-    if (!features.storage()) throw new UserError("File storage isn't configured on this deployment.");
+    if (!features.storage()) throw new UserError("File uploads aren't available yet.");
     assertFeature(ctx.workspace, "attachments");
     const meta = fileMeta.parse(raw);
     const deal = await prisma.deal.findFirst({ where: { id: dealId, workspaceId: ctx.workspaceId }, select: { id: true } });

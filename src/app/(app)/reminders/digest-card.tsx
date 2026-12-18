@@ -26,7 +26,7 @@ export function DigestCard({
       </div>
       <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
         {!emailConfigured
-          ? "Email isn't set up on this deployment yet, so reminders stay in the app."
+          ? "A morning email with what needs you is coming soon. Until then, every reminder shows here and under the bell."
           : !allowed
             ? "Daily email digests are part of Pro. Reminders still show here and in the sidebar."
             : frequency === "OFF"

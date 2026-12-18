@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { dateToISO } from "@/lib/dates";
 import { sellerProblems } from "@/lib/server/invoices";
 import { InvoiceForm } from "../../invoice-form";
+import { sellerDetails } from "../../seller-details";
 
 export const metadata: Metadata = { title: "Edit draft" };
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
       <InvoiceForm
         brands={brands}
         problems={sellerProblems(ws)}
+        seller={{ details: sellerDetails(ws), canEdit: can(ctx.role, "settings"), returnTo: `/invoices/${id}/edit` }}
         workspace={{ gstRegistered: ws.gstRegistered, stateCode: ws.stateCode, sacCode: ws.sacCode }}
         initial={{
           id: inv.id,

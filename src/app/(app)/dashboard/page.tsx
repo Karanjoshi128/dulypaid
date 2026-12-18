@@ -15,8 +15,8 @@ import {
   diffDays,
   endOfMonth,
   formatDay,
-  formatDayShort,
-  formatMonthShort,
+  formatDayShort as fmtDayShort,
+  formatMonthShort as fmtMonthShort,
   fyMonths,
   fyRange,
   relativeDay,
@@ -33,13 +33,17 @@ import { dealInclude, listDeals, toDealRow, type DealRow } from "@/lib/server/de
 import { taxSettingsOf } from "@/lib/server/notifications";
 import { cn } from "@/lib/utils";
 import { DealBoard, type BoardCard, type BoardColumn } from "./deal-board";
-import { ActionButtons, ActionCards, BrandStories, StatStrip, type HeroActions, type Stat, type Story } from "./hero";
+import { ActionButtons, ActionCards, StatStrip, type HeroActions, type Stat } from "./hero";
 import { CAL_DOT, MonthCalendar, type CalEvent } from "./month-calendar";
+import { ensureShareToken, shareUrl } from "@/lib/server/invoice-share";
 
 export const metadata: Metadata = { title: "Overview" };
 export const dynamic = "force-dynamic";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+// en-IN writes September as "Sept"; everywhere else the app uses three letters.
+const formatDayShort = (v: string | Date) => fmtDayShort(v).replace("Sept", "Sep");
+const formatMonthShort = (v: string) => fmtMonthShort(v).replace("Sept", "Sep");
 const NUMBER_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 const DRAFTING = ["NOT_STARTED", "DRAFTING", "CHANGES"];
 // How many cards a board column shows before "N more".
@@ -92,7 +96,8 @@ export default async function DashboardPage() {
     }),
     // Every unpaid invoice: the money sentence, who is late, the calendar and Next up.
     prisma.invoice.findMany({
-      where: { workspaceId: ws.id, status: { in: ["ISSUED", "SENT"] }, paidAt: null, dueOn: { not: null } },
+      // Undated invoices count too, so Still to come matches /payments.
+      where: { workspaceId: ws.id, status: { in: ["ISSUED", "SENT"] }, paidAt: null },
       select: {
         id: true,
         dueOn: true,
@@ -101,6 +106,8 @@ export default async function DashboardPage() {
         tdsExpected: true,
         number: true,
         brandId: true,
+        dealId: true,
+        payments: { select: { tdsDeducted: true } },
         brand: {
           select: {
             name: true,
@@ -134,14 +141,26 @@ export default async function DashboardPage() {
   // ---- Money owed now (all years), the headline sentence and who is late.
   const open = unpaid
     .filter((i) => i.total - i.settled > SETTLE_TOLERANCE)
-    .map((i) => ({ ...i, due: dateToISO(i.dueOn)!, outstanding: i.total - i.settled }));
-  // What should land in the bank: outstanding minus the TDS still to be deducted (same rule as the shell).
-  const bankAmount = (i: (typeof open)[number]) => Math.max(0, i.outstanding - (i.settled === 0 ? i.tdsExpected : 0));
+    // No due date: sorts last and never counts as late, due this month or coming up.
+    .map((i) => ({ ...i, due: dateToISO(i.dueOn) ?? "9999-12-31", outstanding: i.total - i.settled }));
+  // What should land in the bank: outstanding minus the TDS the brand still has to deduct
+  // (the same rule as /payments, so both screens show the same "lands in your bank" figure).
+  const bankAmount = (i: (typeof open)[number]) => {
+    const tdsSoFar = i.payments.reduce((s, p) => s + p.tdsDeducted, 0);
+    return i.outstanding - Math.max(0, Math.min(i.tdsExpected - tdsSoFar, i.outstanding));
+  };
   const expected = open.filter((i) => i.due >= monthStart && i.due <= monthEnd).reduce((s, i) => s + bankAmount(i), 0);
   const late = open.filter((i) => i.due < today);
   const lateBrands = new Set(late.map((i) => i.brandId)).size;
-  const outstandingNow = open.reduce((s, i) => s + i.outstanding, 0);
+  const toComeNow = open.reduce((s, i) => s + bankAmount(i), 0);
+  const lateNow = late.reduce((s, i) => s + bankAmount(i), 0);
+  // Per deal, for the board's "₹14K to come" notes.
+  const toComeByDeal = new Map<string, number>();
+  for (const i of open) if (i.dealId) toComeByDeal.set(i.dealId, (toComeByDeal.get(i.dealId) ?? 0) + bankAmount(i));
   const hasDeals = counts[1] > 0;
+  // Credited to the bank this FY (TDS held back is counted separately).
+  const received = paymentsFy.reduce((s, p) => s + p.amount, 0);
+  const tds = paymentsFy.reduce((s, p) => s + p.tdsDeducted, 0);
 
   // ---- Tax deadlines not yet marked filed, this month through the next two months.
   const filed = new Set(filings.map((f) => `${f.kind}:${f.period}`));
@@ -175,25 +194,36 @@ export default async function DashboardPage() {
     tone,
   });
 
-  const talking = board.filter((d) => d.stage === "INBOUND" || d.stage === "NEGOTIATING");
-  const creating = board.filter((d) => d.stage === "CONFIRMED" || d.stage === "IN_PRODUCTION");
+  // Each deal sits in one column, placed by where its money really is. Once a deal has an
+  // issued invoice its payment status decides (unpaid or part paid: "Live, not paid";
+  // fully paid: "Paid"), whatever its stage says, because the stage is not moved forward
+  // when an invoice is issued or a payment lands. Before any invoice, the stage decides.
+  type Lane = "talking" | "creating" | "live" | "paid" | null;
+  const laneOf = (d: DealRow): Lane => {
+    if (d.payStatus === "PAID") return "paid";
+    if (d.payStatus !== "NOT_INVOICED") return "live";
+    if (d.stage === "INBOUND" || d.stage === "NEGOTIATING") return "talking";
+    if (d.stage === "CONFIRMED" || d.stage === "IN_PRODUCTION") return "creating";
+    // Delivered and not invoiced: the next step is the invoice. Nothing to collect on a
+    // barter, or on a closed deal that was never invoiced.
+    if (d.stage === "DELIVERED" && !d.isBarter) return "live";
+    return null;
+  };
+  const lane = new Map(board.map((d) => [d.id, laneOf(d)]));
+  const talking = board.filter((d) => lane.get(d.id) === "talking");
+  const creating = board.filter((d) => lane.get(d.id) === "creating");
   const RANK: Partial<Record<PayStatus, number>> = { OVERDUE: 0, DUE_SOON: 1, PARTIAL: 2, NOT_INVOICED: 3, AWAITING: 4 };
   const liveUnpaid = board
-    .filter(
-      (d) =>
-        (d.stage === "DELIVERED" || d.stage === "CLOSED") &&
-        d.payStatus !== "PAID" &&
-        // Nothing to collect on a barter, or on a closed deal that was never invoiced.
-        !(d.payStatus === "NOT_INVOICED" && (d.isBarter || d.stage === "CLOSED")),
-    )
+    .filter((d) => lane.get(d.id) === "live")
     .sort(
       (a, b) =>
         (RANK[a.payStatus] ?? 9) - (RANK[b.payStatus] ?? 9) ||
         b.daysLate - a.daysLate ||
         (a.dueOn ?? a.goLiveOn ?? a.bookedOn).localeCompare(b.dueOn ?? b.goLiveOn ?? b.bookedOn),
     );
+  // Paid this financial year (a deal settled in an earlier year has left the board).
   const paid = board
-    .filter((d) => (d.stage === "DELIVERED" || d.stage === "CLOSED") && d.payStatus === "PAID" && lastPaid.has(d.id))
+    .filter((d) => lane.get(d.id) === "paid" && lastPaid.has(d.id))
     .sort((a, b) => lastPaid.get(b.id)!.localeCompare(lastPaid.get(a.id)!));
 
   const liveCard = (d: DealRow, i: number): BoardCard => {
@@ -205,7 +235,8 @@ export default async function DashboardPage() {
       case "DUE_SOON":
         return card(d, due ? `Due ${due}` : "Due soon", "due");
       case "PARTIAL":
-        return card(d, `${formatINRCompact(d.outstanding)} due${due ? ` ${due}` : ""}`, "due");
+        // What still lands in the bank, the same basis as the Still to come figure.
+        return card(d, `${formatINRCompact(toComeByDeal.get(d.id) ?? d.outstanding)} to come${due ? `, due ${due}` : ""}`, "due");
       case "NOT_INVOICED":
         return card(d, "Send invoice", "todo");
       default:
@@ -236,7 +267,8 @@ export default async function DashboardPage() {
       tinted: true,
       cards: liveUnpaid.slice(0, CAP).map(liveCard),
       total: liveUnpaid.length,
-      empty: "Nobody owes you. Nice.",
+      // Never "nobody owes you" while money is still to come (e.g. on an invoice with no deal).
+      empty: toComeNow > 0 ? `${formatINRCompact(toComeNow)} still to come on invoices` : "Nobody owes you. Nice.",
       moreHref: "/payments",
     },
     {
@@ -244,40 +276,11 @@ export default async function DashboardPage() {
       title: "Paid",
       cards: paid.slice(0, PAID_CAP).map((d) => card(d, "Paid", "paid")),
       total: paid.length,
-      empty: "No payments yet this year",
+      // Part payments count as Received but leave the deal in "Live, not paid".
+      empty: received > 0 ? "No deal fully paid yet" : "No payments yet this year",
       moreHref: "/payments",
     },
   ];
-
-  // Phone: story circles for the brands in motion, most urgent first.
-  const RING: Record<BoardCard["tone"], string> = {
-    late: "border-late",
-    due: "border-due",
-    todo: "border-foreground",
-    plain: "border-teal",
-    paid: "border-paid",
-  };
-  const storySeen = new Set<string>();
-  const stories: Story[] = [
-    ...liveUnpaid.map((d, i) => {
-      const c = liveCard(d, i);
-      return { id: d.id, brand: d.brand.name, brandId: d.brand.id, status: c.note, ring: RING[c.tone] };
-    }),
-    ...creating.map((d) => ({
-      id: d.id,
-      brand: d.brand.name,
-      brandId: d.brand.id,
-      status: nextWork.get(d.id)?.note ?? "Creating",
-      ring: "border-lilac",
-    })),
-    ...talking.map((d) => ({ id: d.id, brand: d.brand.name, brandId: d.brand.id, status: "Talking", ring: "border-foreground/15" })),
-  ]
-    .filter((s) => {
-      if (storySeen.has(s.brandId)) return false;
-      storySeen.add(s.brandId);
-      return true;
-    })
-    .slice(0, 10);
 
   // ---- Up to three actions.
   const worst = late[0];
@@ -289,6 +292,7 @@ export default async function DashboardPage() {
     worst && ws.msmeRegistered && ws.udyamNumber ? msmeInterest(worst.outstanding, worst.due, today, ws.msmeBankRateBps) : 0;
   const gstNote = (d: DealRow) =>
     d.breakdown.igst > 0 ? " with IGST" : d.breakdown.gst > 0 ? " with GST" : "";
+  const worstLink = canWrite && worst?.number ? shareUrl(await ensureShareToken(worst.id)) : null;
   const actions: HeroActions = {
     canWrite,
     late: worst
@@ -308,6 +312,7 @@ export default async function DashboardPage() {
                     dueOn: worst.due,
                     today,
                     msme: { enabled: ws.msmeRegistered, udyam: ws.udyamNumber, bankRateBps: ws.msmeBankRateBps },
+                    link: worstLink,
                   }).body,
                   worst.brand.contacts[0]?.phone,
                 )
@@ -406,22 +411,27 @@ export default async function DashboardPage() {
   // ---- The year's numbers.
   const live = deals.filter((d) => d.stage !== "LOST");
   const booked = live.filter((d) => !["INBOUND", "NEGOTIATING"].includes(d.stage));
-  const lockedValue = booked.reduce((s, d) => s + d.amount, 0);
-  const netReceivable = booked.reduce((s, d) => s + d.breakdown.netReceivable, 0);
-  const received = paymentsFy.reduce((s, p) => s + p.amount, 0);
-  const tds = paymentsFy.reduce((s, p) => s + p.tdsDeducted, 0);
+  // One basis for the whole strip: what lands in your bank (invoice total incl. GST, less TDS),
+  // the same figure /payments uses. Deal value lives on the Top brands list and in Reports.
+  const bookedBank = booked.filter((d) => !d.isBarter).reduce((s, d) => s + d.breakdown.bankCredit, 0);
   const stats: Stat[] = [
-    { k: "Booked this FY", v: formatINRCompact(lockedValue), sub: `${booked.length} deal${booked.length === 1 ? "" : "s"}`, href: "/deals" },
-    { k: "Net receivable", v: formatINRCompact(netReceivable), sub: "after agency fee and TDS", href: "/deals" },
-    { k: "Received", v: formatINRCompact(received), sub: `${formatINR(tds)} TDS to claim`, href: "/payments", tone: "text-paid-ink" },
+    { k: "Booked this FY", v: formatINRCompact(bookedBank), sub: `${booked.length} deal${booked.length === 1 ? "" : "s"}`, href: "/deals" },
+    { k: "Received", v: formatINRCompact(received), sub: tds > 0 ? `plus ${formatINRCompact(tds)} TDS to claim` : "this FY", href: "/payments", tone: "text-paid-ink" },
     {
-      k: "Outstanding",
-      v: formatINRCompact(outstandingNow),
+      k: "Still to come",
+      v: formatINRCompact(toComeNow),
+      sub: `${open.length} unpaid invoice${open.length === 1 ? "" : "s"}`,
+      href: "/payments",
+    },
+    {
+      k: "Late",
+      v: formatINRCompact(lateNow),
       sub: lateBrands ? `${lateBrands} brand${lateBrands === 1 ? "" : "s"} late` : "nothing late",
       href: lateBrands ? "/payments?status=OVERDUE" : "/payments",
       tone: lateBrands ? "text-late-ink" : undefined,
     },
   ];
+  const statsBasis = "Lands in your bank: invoice total incl. GST, less TDS";
 
   const months = fyMonths(fy);
   const chart = months.map((m) => ({
@@ -457,13 +467,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <BrandStories stories={stories} className="md:hidden" />
-
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_19.5rem] lg:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-cols-[minmax(0,1fr)_23.75rem]">
         <div className="min-w-0 space-y-5">
           <div>
             <p className="text-muted-foreground text-sm font-semibold">
-              {weekdayShort(today)}, {formatDay(today)}
+              {weekdayShort(today)}, {formatDay(today).replace("Sept", "Sep")}
             </p>
             <h1 className="headline mt-1.5 text-[1.875rem] leading-[1.08] sm:text-[2.5rem] lg:text-[2.875rem] xl:text-[3.25rem]">
               {rupees > 0 ? (
@@ -480,7 +488,9 @@ export default async function DashboardPage() {
           </div>
           <ActionButtons a={actions} className="hidden lg:flex" />
           <ActionCards a={actions} className="lg:hidden" />
-          {hasDeals && <StatStrip stats={stats} variant="inline" className="hidden lg:flex" />}
+          {/* Phones and tablets get the numbers right under the hero, before the board. */}
+          {hasDeals && <StatStrip stats={stats} caption={statsBasis} variant="grid" className="lg:hidden" />}
+          {hasDeals && <StatStrip stats={stats} caption={statsBasis} variant="inline" className="hidden lg:block" />}
         </div>
         <MonthCalendar today={today} events={events} className="hidden md:block" />
       </div>
@@ -528,8 +538,6 @@ export default async function DashboardPage() {
       )}
 
       {board.length > 0 && <DealBoard columns={columns} />}
-
-      {hasDeals && <StatStrip stats={stats} variant="grid" className="lg:hidden" />}
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Section
@@ -603,13 +611,21 @@ export default async function DashboardPage() {
         <Section
           className="lg:col-span-3"
           title="Money in, month by month"
-          description={`FY ${fy}: what reached your bank against what you invoiced. Hover a month for figures.`}
+          description={`FY ${fy}: what reached your bank against invoice totals (incl. GST). Tap or point at a month for figures.`}
         >
-          <ColumnChart columns={chart} valueLabel="Received" ghostLabel="Invoiced" ariaLabel={`Received and invoiced by month, FY ${fy}`} thinLabels />
+          <ColumnChart
+            columns={chart}
+            valueLabel="Received"
+            ghostLabel="Invoiced"
+            ariaLabel={`Received and invoiced by month, FY ${fy}`}
+            emptyNote="No invoices or payments yet this year. Months fill in as money comes in."
+            thinLabels
+          />
         </Section>
         <Section
           className="lg:col-span-2"
           title="Top brands this year"
+          description={`Deal value booked in FY ${fy}, before agency fee and GST.`}
           action={
             <Link href="/brands" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-bold">
               All brands <ArrowUpRight className="size-3.5" aria-hidden />

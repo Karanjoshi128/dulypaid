@@ -4,8 +4,8 @@ import { initialsFor } from "@/components/bits";
 import { PLATFORM_LABEL, type PlatformId } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
-/** Indian compact numbers: 4.1L, 86K, 1.2Cr. */
-export const compactIN = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+/** Follower counts the way platforms show them: 412K, 1.2M (not the en-IN "4.1L"). */
+export const compactIN = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 /** "Skincare, Travel · Mumbai · English + Hindi" */
 export function kitLine(niches: string[], location: string | null | undefined, languages: string[]): string {

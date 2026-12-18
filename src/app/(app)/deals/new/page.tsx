@@ -21,11 +21,18 @@ export default async function NewDealPage({
   if (!can(ctx.role, "write")) redirect("/deals");
   const { brand: brandId, date } = await searchParams;
   const ws = ctx.workspace;
-  const brands = await prisma.brand.findMany({
-    where: { workspaceId: ws.id, archivedAt: null },
-    select: { id: true, name: true, stateCode: true },
-    orderBy: { name: "asc" },
-  });
+  const brands = (
+    await prisma.brand.findMany({
+      where: { workspaceId: ws.id, archivedAt: null },
+      select: {
+        id: true,
+        name: true,
+        stateCode: true,
+        contacts: { select: { name: true }, orderBy: [{ isBilling: "desc" }, { createdAt: "asc" }], take: 1 },
+      },
+      orderBy: { name: "asc" },
+    })
+  ).map(({ contacts, ...b }) => ({ ...b, contactName: contacts[0]?.name ?? null }));
   const preset = brandId ? brands.find((b) => b.id === brandId) : undefined;
   const today = todayISO();
 
@@ -63,7 +70,7 @@ export default async function NewDealPage({
             Lock in a <em>deal.</em>
           </>
         }
-        description="Enter what the brand agreed to. The breakdown on the right works out your agency fee, TDS, GST and what reaches your bank."
+        description="Brand, campaign and amount are all you need. Dulypaid works out your agency fee, TDS, GST and what reaches your bank."
       />
       <DealForm
         initial={initial}

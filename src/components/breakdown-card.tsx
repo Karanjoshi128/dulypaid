@@ -4,8 +4,8 @@ import type { SupplyType } from "@/lib/gst";
 import { cn } from "@/lib/utils";
 
 /**
- * The financial breakdown of a deal, as the creator thinks about it: what was
- * locked, what the agency and the taxman take, what's actually yours, and what
+ * The financial breakdown of a deal, as the creator thinks about it: the deal
+ * amount, what the agency and the taxman take, what's actually yours, and what
  * should land in the bank. GST sits in its own box because it was never yours.
  */
 export function BreakdownCard({
@@ -34,7 +34,7 @@ export function BreakdownCard({
       <div className={cn("pr-5 pl-10 sm:pr-6", compact ? "pt-4 pb-3" : "pt-5 pb-4")}>
         <div className="label-caps">{eyebrow ?? "Financial breakdown"}</div>
         <dl className="mt-3 space-y-0.5 text-sm">
-          <Row label="Locked deal value" value={formatINR(b.amount)} />
+          <Row label="Deal amount" hint="before GST" value={formatINR(b.amount)} />
           {hasAgency && (
             <Row
               label={`Agency fee · ${formatPercent(agencyFeeBps)}`}
@@ -47,15 +47,19 @@ export function BreakdownCard({
           {b.tds > 0 && (
             <Row
               label={`TDS · ${formatPercent(tdsBps)}`}
-              hint={hasAgency && !b.agencyPaidSeparately ? "on amount after agency fee" : "deducted by the brand"}
+              hint={
+                hasAgency && !b.agencyPaidSeparately
+                  ? "held back by the brand, on the amount after agency fee"
+                  : "held back by the brand, counts towards your income tax"
+              }
               value={formatINR(-b.tds)}
               neg
             />
           )}
           <div className="border-foreground/15 mt-2 flex items-baseline justify-between gap-4 border-t pt-3">
             <dt>
-              <span className="font-semibold">Net receivable</span>
-              <span className="text-muted-foreground block text-xs">before GST · your earnings</span>
+              <span className="font-semibold">You keep</span>
+              <span className="text-muted-foreground block text-xs">your earnings, after fees and TDS</span>
             </dt>
             <dd className="figure double-rule text-lg font-semibold">{formatINR(b.netReceivable)}</dd>
           </div>
@@ -82,29 +86,38 @@ export function BreakdownCard({
         <div className="bg-muted/45 text-muted-foreground border-t py-3 pr-5 pl-10 text-xs sm:pr-6">
           {supplyType === "EXPORT"
             ? "Export of services under LUT: zero-rated, no GST charged."
-            : "No GST: you're not GST-registered, so this is a bill of supply."}
+            : "No GST is charged because you're not GST-registered."}
         </div>
       )}
 
       <div className="bg-foreground text-background flex items-center justify-between gap-4 py-3.5 pr-5 pl-10 sm:pr-6">
         <div>
-          <div className="text-sm font-medium">Expected in bank</div>
+          <div className="text-sm font-medium">Lands in your bank</div>
           <div className="text-background/70 text-xs">
-            {b.tds > 0 ? "invoice total minus TDS" : "invoice total"}
+            {hasGst && b.gst > 0
+              ? `includes ${formatINR(b.gst)} GST you pay to the government`
+              : b.tds > 0
+                ? "invoice total minus TDS"
+                : "invoice total"}
           </div>
         </div>
         <div className="figure text-lg font-semibold">{formatINR(b.bankCredit)}</div>
       </div>
 
-      {!compact && (hasGst || b.tds > 0) && (
+      {!compact && ((hasGst && b.gst > 0) || b.tds > 0) && (
         <p className="text-muted-foreground border-t py-3 pr-5 pl-10 text-xs leading-relaxed sm:pr-6">
-          {hasGst && (
+          {hasGst && b.gst > 0 && (
             <>
-              The {formatINR(b.gst)} GST is owed to the government. It is never part of your net
-              receivable.{" "}
+              Your bank gets more than you keep because the {formatINR(b.gst)} GST passes through you: you pay it to the
+              government when you file GST.{" "}
             </>
           )}
-          {b.tds > 0 && <>TDS is a tax credit, not a loss: you claim the {formatINR(b.tds)} back in your return.</>}
+          {b.tds > 0 && (
+            <>
+              The {formatINR(b.tds)} TDS isn&apos;t lost. It&apos;s credited against your income tax, so you claim it when you
+              file your return.
+            </>
+          )}
         </p>
       )}
     </div>

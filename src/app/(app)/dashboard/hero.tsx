@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Clock, Landmark, MessageCircle, Plus, ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { brandTint, initialsFor } from "@/components/bits";
+import { brandTint } from "@/components/bits";
 import { cn } from "@/lib/utils";
 
 /** The three things worth doing today, worked out from real data. Any of them may be missing. */
@@ -148,45 +148,6 @@ export function ActionCards({ a, className }: { a: HeroActions; className?: stri
   );
 }
 
-export interface Story {
-  id: string;
-  brand: string;
-  status: string;
-  ring: string;
-}
-
-/** Phone: brands in motion as story circles; the ring colour says where each stands (the name says it too). */
-export function BrandStories({ stories, className }: { stories: Story[]; className?: string }) {
-  if (stories.length === 0) return null;
-  return (
-    <nav aria-label="Brands in motion" className={cn("-mx-4 sm:-mx-6", className)}>
-      <ul className="scrollbar-none flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-0.5 pb-1 sm:scroll-px-6 sm:px-6">
-        {stories.map((s) => (
-          <li key={s.id} className="w-16 shrink-0 snap-start">
-            <Link
-              href={`/deals/${s.id}`}
-              aria-label={`${s.brand}: ${s.status}`}
-              className="group block rounded-2xl text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/45"
-            >
-              <span className={cn("mx-auto grid size-[60px] place-items-center rounded-full border-[3px]", s.ring)}>
-                <span
-                  className={cn(
-                    "tint-bg grid size-12 place-items-center rounded-full text-sm font-extrabold transition-transform group-hover:scale-105",
-                    brandTint(s.brand),
-                  )}
-                >
-                  {initialsFor(s.brand)}
-                </span>
-              </span>
-              <span className="mt-1 block truncate text-[0.6875rem] font-semibold">{s.brand.split(/\s+/)[0]}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
 export interface Stat {
   k: string;
   v: string;
@@ -195,30 +156,41 @@ export interface Stat {
   tone?: string;
 }
 
-/** The year's key numbers, kept compact: inline under the actions on desktop, a 2×2 grid on phones. */
-export function StatStrip({ stats, variant, className }: { stats: Stat[]; variant: "inline" | "grid"; className?: string }) {
+/**
+ * The year's key numbers, kept compact: inline under the actions on desktop, a 2×2 grid on phones.
+ * `caption` names the one money basis every figure in the strip uses.
+ */
+export function StatStrip({
+  stats,
+  variant,
+  caption,
+  className,
+}: {
+  stats: Stat[];
+  variant: "inline" | "grid";
+  caption?: string;
+  className?: string;
+}) {
   return (
-    <ul
-      className={cn(
-        variant === "inline" ? "flex flex-wrap gap-x-7 gap-y-3 border-t-[1.5px] border-dashed pt-4" : "grid grid-cols-2 gap-2.5",
-        className,
-      )}
-    >
-      {stats.map((s) => (
-        <li key={s.k} className="min-w-0">
-          <Link
-            href={s.href}
-            className={cn(
-              "group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/45",
-              variant === "grid" && "bg-card hover:border-foreground/30 h-full rounded-[18px] border-[1.5px] p-3.5 transition-colors",
-            )}
-          >
-            <span className="label-caps block truncate">{s.k}</span>
-            <span className={cn("figure-display mt-1 block text-[1.375rem] leading-tight", s.tone)}>{s.v}</span>
-            <span className={cn("text-muted-foreground block text-xs font-medium", variant === "inline" ? "truncate" : "text-pretty")}>{s.sub}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <section aria-label={caption ? `Key numbers. ${caption}` : "Key numbers"} className={cn(variant === "inline" && "border-t-[1.5px] border-dashed pt-4", className)}>
+      {caption && <p className="text-muted-foreground mb-2.5 text-xs font-semibold">{caption}</p>}
+      <ul className={variant === "inline" ? "flex flex-wrap gap-x-7 gap-y-3" : "grid grid-cols-2 gap-2.5"}>
+        {stats.map((s) => (
+          <li key={s.k} className="min-w-0">
+            <Link
+              href={s.href}
+              className={cn(
+                "group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/45",
+                variant === "grid" && "bg-card hover:border-foreground/30 h-full rounded-[18px] border-[1.5px] p-3.5 transition-colors",
+              )}
+            >
+              <span className="label-caps block truncate">{s.k}</span>
+              <span className={cn("figure-display mt-1 block text-[1.375rem] leading-tight", s.tone)}>{s.v}</span>
+              <span className={cn("text-muted-foreground block text-xs font-medium", variant === "inline" ? "truncate" : "text-pretty")}>{s.sub}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -34,7 +34,7 @@ export function appUrl(): string {
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || `support@${APP_DOMAIN}`;
 
 /** The legal entity that sells the subscription (legal pages, Razorpay). */
-export const LEGAL_ENTITY = process.env.NEXT_PUBLIC_LEGAL_ENTITY || `${APP_NAME} (operator name not set)`;
+export const LEGAL_ENTITY = process.env.NEXT_PUBLIC_LEGAL_ENTITY || APP_NAME;
 export const LEGAL_ADDRESS = process.env.NEXT_PUBLIC_LEGAL_ADDRESS || "India";
 export const GRIEVANCE_OFFICER = process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER || LEGAL_ENTITY;
 

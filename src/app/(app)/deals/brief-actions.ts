@@ -70,7 +70,7 @@ const date = (v: string | null) => (v && isISODate(v) ? v : null);
 /** Reads a brand's brief or email and returns the deal fields it states. */
 export async function parseBrief(text: string) {
   return runAction("write", async (ctx): Promise<ParsedBrief> => {
-    if (!features.ai()) throw new UserError("Brief import isn't configured on this deployment.");
+    if (!features.ai()) throw new UserError("Brief import isn't available yet. Fill in the deal by hand for now.");
     assertFeature(ctx.workspace, "aiImport");
     const brief = text.trim();
     if (brief.length < 40) throw new UserError("Paste the whole email or brief: there isn't enough here to read.");

@@ -7,6 +7,8 @@ import { FilterTabs, ListToolbar } from "@/components/list-toolbar";
 import { can, pageCtx } from "@/lib/auth";
 import { currentFY, isValidFY, recentFYs } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { features } from "@/lib/env";
+import { getLimits } from "@/lib/server/plan";
 import { listDeals, type DealRow } from "@/lib/server/deals";
 import type { PayStatus } from "@/lib/status";
 import { DealsTable } from "./deals-table";
@@ -15,16 +17,19 @@ import { DealsBoard } from "./deals-board";
 export const metadata: Metadata = { title: "Deals" };
 export const dynamic = "force-dynamic";
 
-const TABS: { value: string; label: string; match: (r: DealRow) => boolean; tone?: "late" | "due" }[] = [
+const isPipeline = (r: DealRow) => r.stage === "INBOUND" || r.stage === "NEGOTIATING";
+
+/** A few plain filters; "Overdue" only shows up when something is. */
+const TABS: { value: string; label: string; match: (r: DealRow) => boolean; tone?: "late" | "due"; hideEmpty?: boolean }[] = [
   { value: "all", label: "All", match: () => true },
-  { value: "NOT_INVOICED", label: "Not invoiced", match: (r) => r.payStatus === "NOT_INVOICED" && r.stage !== "LOST" && r.stage !== "INBOUND" && r.stage !== "NEGOTIATING" },
-  { value: "AWAITING", label: "Awaiting payment", match: (r) => r.payStatus === "AWAITING" },
-  { value: "DUE_SOON", label: "Due soon", match: (r) => r.payStatus === "DUE_SOON", tone: "due" },
-  { value: "OVERDUE", label: "Overdue", match: (r) => r.payStatus === "OVERDUE", tone: "late" },
-  { value: "PARTIAL", label: "Partially paid", match: (r) => r.payStatus === "PARTIAL" },
+  { value: "PIPELINE", label: "In talks", match: isPipeline },
+  { value: "NOT_INVOICED", label: "To invoice", match: (r) => r.payStatus === "NOT_INVOICED" && r.stage !== "LOST" && !isPipeline(r) },
+  { value: "AWAITING", label: "Awaiting payment", match: (r) => ["AWAITING", "DUE_SOON", "PARTIAL", "OVERDUE"].includes(r.payStatus) },
+  { value: "OVERDUE", label: "Overdue", match: (r) => r.payStatus === "OVERDUE", tone: "late", hideEmpty: true },
   { value: "PAID", label: "Paid", match: (r) => r.payStatus === "PAID" },
-  { value: "PIPELINE", label: "Pipeline", match: (r) => r.stage === "INBOUND" || r.stage === "NEGOTIATING" },
 ];
+/** Older links used finer filters; they land on the nearest one. */
+const LEGACY_TABS: Record<string, string> = { DUE_SOON: "AWAITING", PARTIAL: "AWAITING" };
 
 export default async function DealsPage({
   searchParams,
@@ -35,11 +40,13 @@ export default async function DealsPage({
   const ctx = await pageCtx();
   const fy = sp.fy === "all" ? null : sp.fy && isValidFY(sp.fy) ? sp.fy : currentFY();
   const rows = await listDeals(ctx.workspaceId, ctx.workspace.reminderLeadDays, { fy, q: sp.q });
-  const status = TABS.some((t) => t.value === sp.status) ? sp.status! : "all";
+  const wanted = sp.status ? (LEGACY_TABS[sp.status] ?? sp.status) : "all";
+  const status = TABS.some((t) => t.value === wanted) ? wanted : "all";
   const tab = TABS.find((t) => t.value === status)!;
   const filtered = rows.filter(tab.match);
   const board = sp.view === "board";
   const canWrite = can(ctx.role, "write");
+  const aiEnabled = features.ai() && getLimits(ctx.workspace).aiImport;
 
   const live = rows.filter((r) => r.stage !== "LOST");
   const booked = live.reduce((s, r) => s + r.amount, 0);
@@ -75,7 +82,7 @@ export default async function DealsPage({
           rows.length === 0
             ? sp.q
               ? "Nothing matches that search."
-              : "Add the deals you've locked. Payment dates, TDS and GST are worked out for each one."
+              : "Add the deals you've agreed. Payment dates, TDS and GST are worked out for each one."
             : `${live.length} deal${live.length === 1 ? "" : "s"} ${fy ? `in FY ${fy}` : "across all years"}, worth ${formatINR(booked)} booked${received > 0 ? `. ${formatINR(received)} is already in your bank` : ""}.`
         }
         actions={
@@ -104,7 +111,9 @@ export default async function DealsPage({
           body={
             sp.q
               ? "Try another brand or campaign name, or switch the year."
-              : "Start with the deal you're working on now. It takes a minute, and you can paste the brand's email to fill it in."
+              : aiEnabled
+                ? "Start with the deal you're working on now. It takes a minute, and you can paste the brand's email to fill it in."
+                : "Start with the deal you're working on now. Brand, campaign and amount are all it takes."
           }
           action={
             canWrite && !sp.q && (
@@ -138,7 +147,9 @@ export default async function DealsPage({
             basePath="/deals"
             current={status}
             keep={{ fy: sp.fy, q: sp.q }}
-            tabs={TABS.map((t) => ({ value: t.value, label: t.label, count: rows.filter(t.match).length, tone: t.tone }))}
+            tabs={TABS.map((t) => ({ ...t, count: rows.filter(t.match).length }))
+              .filter((t) => !t.hideEmpty || t.count > 0 || t.value === status)
+              .map(({ value, label, count, tone }) => ({ value, label, count, tone }))}
           />
           {filtered.length === 0 ? (
             <p className="text-muted-foreground bg-card rounded-[22px] border-[1.5px] border-dashed py-10 text-center text-sm font-medium">

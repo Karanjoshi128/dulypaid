@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Loader2, Trash2, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ChevronDown, Copy, Loader2, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,7 +44,8 @@ export function Card({ title, description, children, footer }: { title: string; 
   );
 }
 
-function useSave() {
+/** Saves, then goes back to `next` (a same-origin path, already checked by the page) if there is one. */
+function useSave(next?: string | null) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const save = (fn: () => Promise<{ ok: boolean; error?: string }>, msg = "Saved") =>
@@ -51,9 +53,24 @@ function useSave() {
       const res = await fn();
       if (!res.ok) return void toast.error(res.error ?? "Couldn't save");
       toast.success(msg);
+      if (next) router.push(next);
       router.refresh();
     });
   return { pending, save };
+}
+
+const returnLabel = (next: string) => (next.startsWith("/invoices") ? "your invoice" : next.startsWith("/deals") ? "your deal" : "where you were");
+
+/** Shown when another page sent the person here to fill something in. */
+function ReturnBanner({ next }: { next: string }) {
+  return (
+    <div className="bg-brand/10 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm">
+      <span className="font-semibold">Save and we&apos;ll take you back to {returnLabel(next)}.</span>
+      <Link href={next} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-semibold">
+        <ArrowLeft className="size-3.5" /> Back without saving
+      </Link>
+    </div>
+  );
 }
 
 function SaveButton({ pending, disabled, label = "Save" }: { pending: boolean; disabled?: boolean; label?: string }) {
@@ -88,17 +105,24 @@ export function NameForm({ name, email }: { name: string; email: string }) {
 
 // ---------------------------------------------------------------- business
 
-export function BusinessForm({ initial }: { initial: Required<{ [K in keyof BusinessInput]: NonNullable<BusinessInput[K]> }> }) {
+export function BusinessForm({
+  initial,
+  next,
+}: {
+  initial: Required<{ [K in keyof BusinessInput]: NonNullable<BusinessInput[K]> }>;
+  next?: string | null;
+}) {
   const [v, setV] = useState(initial);
-  const { pending, save } = useSave();
+  const { pending, save } = useSave(next);
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((s) => ({ ...s, [k]: val }));
   const gstinOk = !v.gstin || isValidGSTIN(v.gstin);
   return (
-    <form onSubmit={(e) => (e.preventDefault(), save(() => saveBusiness(v)))}>
+    <form onSubmit={(e) => (e.preventDefault(), save(() => saveBusiness(v)))} className="space-y-4">
+      {next && <ReturnBanner next={next} />}
       <Card
         title="Business details"
         description="Printed on every invoice. Use the name and address on your PAN or GST registration."
-        footer={<SaveButton pending={pending} disabled={!gstinOk} />}
+        footer={<SaveButton pending={pending} disabled={!gstinOk} label={next ? "Save and go back" : "Save"} />}
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Legal name" htmlFor="bl" hint="Your name as on PAN, or your firm's name.">
@@ -202,6 +226,7 @@ export function InvoicingForm({
   initial,
   fy,
   nextSeq,
+  next,
 }: {
   initial: {
     invoicePrefix: string;
@@ -216,13 +241,15 @@ export function InvoicingForm({
   };
   fy: string;
   nextSeq: number;
+  next?: string | null;
 }) {
   const [v, setV] = useState({ ...initial, nextNumber: String(nextSeq) });
-  const { pending, save } = useSave();
+  const { pending, save } = useSave(next);
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((s) => ({ ...s, [k]: val }));
-  const next = Number(v.nextNumber) || nextSeq;
+  const nextNo = Number(v.nextNumber) || nextSeq;
   return (
     <form
+      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         save(() =>
@@ -240,7 +267,12 @@ export function InvoicingForm({
         );
       }}
     >
-      <Card title="Invoicing" description="Numbering, payment details and the default note on invoices." footer={<SaveButton pending={pending} />}>
+      {next && <ReturnBanner next={next} />}
+      <Card
+        title="Invoicing"
+        description="Numbering, payment details and the default note on invoices."
+        footer={<SaveButton pending={pending} label={next ? "Save and go back" : "Save"} />}
+      >
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label="Number prefix" htmlFor="ip">
             <Input id="ip" value={v.invoicePrefix} maxLength={5} onChange={(e) => set("invoicePrefix", e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))} className="font-mono" />
@@ -249,7 +281,7 @@ export function InvoicingForm({
             <Input id="in" inputMode="numeric" value={v.nextNumber} onChange={(e) => set("nextNumber", e.target.value.replace(/\D/g, "").slice(0, 4))} className="figure" />
           </Field>
           <Field label="Preview">
-            <div className="bg-muted/50 figure flex h-9 items-center rounded-lg border px-3 text-sm">{formatInvoiceNumber(v.invoicePrefix || "INV", fy, next)}</div>
+            <div className="bg-muted/50 figure flex h-9 items-center rounded-lg border px-3 text-sm">{formatInvoiceNumber(v.invoicePrefix || "INV", fy, nextNo)}</div>
           </Field>
           <Field label="SAC code" htmlFor="is" hint="998361: advertising and promotion services.">
             <Input id="is" value={v.sacCode} onChange={(e) => set("sacCode", e.target.value.replace(/\D/g, "").slice(0, 8))} className="figure" />
@@ -345,12 +377,6 @@ export function DefaultsForm({ initial }: { initial: Omit<DefaultsInput, "agency
           <Field label="Payment reminders, days before due" htmlFor="dl">
             <Input id="dl" inputMode="numeric" value={String(v.reminderLeadDays)} onChange={(e) => set("reminderLeadDays", Math.max(1, Math.min(30, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="figure" />
           </Field>
-          <Field label="RBI bank rate (for MSME interest)" htmlFor="dbr" hint="MSME interest is 3× this, compounded monthly. Check rbi.org.in.">
-            <PercentInput id="dbr" bps={v.msmeBankRateBps} onChange={(b) => set("msmeBankRateBps", b)} max={20} />
-          </Field>
-          <Field label="Income tax return due (MM-DD)" htmlFor="ditr" hint="07-31 normally; 10-31 if your accounts are audited.">
-            <Input id="ditr" value={v.itrDueOn} onChange={(e) => set("itrDueOn", e.target.value)} className="figure" maxLength={5} />
-          </Field>
           <div className="flex items-center justify-between gap-4 rounded-xl border p-3">
             <div className="text-sm">
               <div className="font-medium">Advance tax reminders</div>
@@ -359,6 +385,31 @@ export function DefaultsForm({ initial }: { initial: Omit<DefaultsInput, "agency
             <Switch checked={v.trackAdvanceTax} onCheckedChange={(c) => set("trackAdvanceTax", c)} aria-label="Advance tax reminders" />
           </div>
         </div>
+        <details className="group mt-6 rounded-xl border">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/45 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-sm font-semibold">Advanced</span>
+              <span className="text-muted-foreground block text-xs">Rates and dates we already fill in for you. Change them only if your accountant says so.</span>
+            </span>
+            <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="grid gap-5 border-t px-4 py-4 sm:grid-cols-2">
+            <Field
+              label="RBI bank rate"
+              htmlFor="dbr"
+              hint="Used to work out the interest a late brand owes you when you're MSME registered (3 times this rate). Update it when the RBI changes it (rbi.org.in)."
+            >
+              <PercentInput id="dbr" bps={v.msmeBankRateBps} onChange={(b) => set("msmeBankRateBps", b)} max={20} />
+            </Field>
+            <Field
+              label="Income tax return due date (MM-DD)"
+              htmlFor="ditr"
+              hint="When your yearly return is due, for reminders. 07-31 for most creators; 10-31 if your accounts are audited."
+            >
+              <Input id="ditr" value={v.itrDueOn} onChange={(e) => set("itrDueOn", e.target.value)} className="figure" maxLength={5} placeholder="07-31" />
+            </Field>
+          </div>
+        </details>
       </Card>
     </form>
   );
@@ -387,7 +438,7 @@ export function DigestForm({ frequency, emailConfigured, allowed }: { frequency:
         />
         {(!emailConfigured || !allowed) && (
           <p className="text-muted-foreground mt-3 text-xs">
-            {!emailConfigured ? "Email isn't configured on this deployment yet, so digests won't send until it is." : "Digests are part of Pro. Your choice is saved for when you upgrade."}
+            {!emailConfigured ? "Email digests aren't switched on yet. Your choice is saved, and they start as soon as they are. Reminders still show under the bell." : "Digests are part of Pro. Your choice is saved for when you upgrade."}
           </p>
         )}
       </Card>

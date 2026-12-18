@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { APP_DOMAIN } from "@/lib/brand";
 
 const STATS: [string, string][] = [
-  ["2.4L", "Instagram"],
+  ["240K", "Instagram"],
   ["86K", "YouTube"],
   ["6.1%", "Engagement"],
 ];

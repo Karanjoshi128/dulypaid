@@ -47,7 +47,7 @@ export async function refreshReminders() {
 /** Sends today's digest to the signed-in member right now, to preview it. */
 export async function sendTestDigest() {
   return runAction("read", async (ctx) => {
-    if (!features.email()) throw new UserError("Email isn't configured on this deployment yet.");
+    if (!features.email()) throw new UserError("Digest emails aren't available yet. Your reminders are all here in the app.");
     const reminders = await syncNotifications(ctx.workspace);
     if (reminders.length === 0) throw new UserError("Nothing to remind you about today, so there's no digest to send.");
     const today = todayISO();

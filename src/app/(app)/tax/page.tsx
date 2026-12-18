@@ -11,7 +11,6 @@ import {
   addDays,
   currentFY,
   dateToISO,
-  diffDays,
   formatDay,
   formatMonth,
   fyMonths,
@@ -20,6 +19,7 @@ import {
   instantToISO,
   isValidFY,
   recentFYs,
+  relativeDay,
   todayISO,
 } from "@/lib/dates";
 import { applyBps, formatINR, formatPercent } from "@/lib/money";
@@ -27,7 +27,9 @@ import { deadlinesForFY, tdsVisibleFrom, TAX_KIND_LABEL } from "@/lib/tax-calend
 import { taxSettingsOf } from "@/lib/server/notifications";
 import { cn } from "@/lib/utils";
 import { MarkFiledButton } from "./mark-filed";
-import { AdvanceTaxPlan, TdsControls, UnmarkFiledButton } from "./tax-client";
+import { AdvanceTaxPlan, TdsControls } from "./tax-client";
+import { DeadlineList, groupDeadlines } from "./deadline-groups";
+import { GstThresholdMeter } from "./gst-threshold";
 
 export const metadata: Metadata = { title: "Tax & GST" };
 export const dynamic = "force-dynamic";
@@ -56,9 +58,14 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
   ]);
   const filed = new Map(filings.map((f) => [`${f.kind}:${f.period}`, f]));
   const deadlines = deadlinesForFY(fy, taxSettingsOf(ws, plan?.presumptive ?? false));
-  const open = deadlines.filter((d) => !filed.has(`${d.kind}:${d.period}`));
-  const late = open.filter((d) => d.dueOn < today && d.dueOn >= instantToISO(ws.createdAt));
-  const next = open.find((d) => d.dueOn >= today);
+  // Same cutoff as reminders, Home and the calendar: nothing before the workspace joined counts as late.
+  const joinedOn = instantToISO(ws.createdAt);
+  const groups = groupDeadlines(deadlines, filed, today, joinedOn);
+  const late = groups.overdue;
+  const next = groups.next[0] ?? groups.later[0];
+  const lateNote = late.length
+    ? `${late.length} past deadline${late.length === 1 ? "" : "s"} not marked done.`
+    : "";
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -71,8 +78,8 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
         }
         description={
           next
-            ? `Next up: ${next.title}, due ${formatDay(next.dueOn)} (${diffDays(next.dueOn, today) === 0 ? "today" : `in ${diffDays(next.dueOn, today)} days`}).${late.length ? ` ${late.length} past deadline${late.length === 1 ? "" : "s"} not marked filed.` : ""}`
-            : "Every deadline for this year is marked done."
+            ? `Next up: ${next.title}, due ${formatDay(next.dueOn)} (${relativeDay(next.dueOn, today)}).${lateNote ? ` ${lateNote}` : ""}`
+            : lateNote || "Nothing left open for this year."
         }
         actions={<FyPicker fys={recentFYs(4)} current={fy} />}
       />
@@ -80,62 +87,25 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
 
       {tab === "calendar" && (
         <div className="space-y-4">
+          {!ws.gstRegistered && <GstThresholdMeter workspaceId={ws.id} fy={fy} stateCode={ws.stateCode} />}
           {!ws.gstRegistered && (
-            <p className="bg-muted/60 text-muted-foreground rounded-xl px-4 py-3 text-sm">
-              You&apos;re not GST-registered, so only income-tax dates are listed. Registration is mandatory once your services cross ₹20 lakh a year (₹10 lakh in special category states).{" "}
-              <Link href="/settings/business" className="text-foreground underline underline-offset-2">
-                Update in Settings
-              </Link>
+            <p className="text-muted-foreground text-xs">
+              You&apos;re not GST-registered, so only income-tax dates are listed below.
             </p>
           )}
-          <div className="bg-card overflow-hidden rounded-2xl border">
-            <ul className="divide-y">
-              {deadlines.map((d) => {
-                const f = filed.get(`${d.kind}:${d.period}`);
-                const left = diffDays(d.dueOn, today);
-                const isLate = !f && left < 0;
-                return (
-                  <li key={`${d.kind}:${d.period}`} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5", isLate && "bg-late/[0.035]")}>
-                    <div className="figure w-[4.75rem] shrink-0 text-xs">
-                      <div className={cn(isLate ? "text-late-ink" : "text-foreground")}>{formatDay(d.dueOn).replace(/ \d{4}$/, "")}</div>
-                      <div className="text-muted-foreground">{d.dueOn.slice(0, 4)}</div>
-                    </div>
-                    <div className="min-w-0 flex-1 basis-48">
-                      <div className={cn("text-sm font-medium", f && "text-muted-foreground")}>{d.title}</div>
-                      <div className="text-muted-foreground text-xs">{d.detail}</div>
-                    </div>
-                    <div className="ml-auto flex items-center gap-2">
-                      {f ? (
-                        <>
-                          <StatusPill tone="paid">
-                            Done {formatDay(f.filedOn).replace(/ \d{4}$/, "")}
-                            {f.amount ? ` · ${formatINR(f.amount)}` : ""}
-                          </StatusPill>
-                          {canTax && <UnmarkFiledButton kind={d.kind} period={d.period} />}
-                        </>
-                      ) : (
-                        <>
-                          <StatusPill tone={isLate ? "late" : left <= 10 ? "due" : "muted"} live={isLate}>
-                            {isLate ? `Late ${-left}d` : left === 0 ? "Due today" : `In ${left}d`}
-                          </StatusPill>
-                          {canTax && (
-                            <MarkFiledButton target={{ kind: d.kind, period: d.period, dueOn: d.dueOn, title: d.title }} today={today} size="xs" />
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <DeadlineList groups={groups} filed={filed} today={today} joinedOn={joinedOn} fy={fy} canTax={canTax} />
           <p className="text-muted-foreground text-xs leading-relaxed">
             Standard due dates under the CGST Act and the Income-tax Act 2025. The government sometimes extends a deadline by notification: check the GST and income-tax portals, and your CA, before relying on a date.
           </p>
         </div>
       )}
 
-      {tab === "gst" && <GstTab workspaceId={ws.id} fy={fy} inFy={inFy} />}
+      {tab === "gst" && (
+        <div className="space-y-4">
+          {!ws.gstRegistered && <GstThresholdMeter workspaceId={ws.id} fy={fy} stateCode={ws.stateCode} />}
+          <GstTab workspaceId={ws.id} fy={fy} inFy={inFy} />
+        </div>
+      )}
       {tab === "tds" && <TdsTab workspaceId={ws.id} inFy={inFy} today={today} canTax={canTax} />}
       {tab === "advance" && (
         <AdvanceTab
@@ -145,6 +115,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
           deadlines={deadlines.filter((d) => d.kind === "ADVANCE_TAX")}
           filed={filed}
           today={today}
+          joinedOn={joinedOn}
           canTax={canTax}
           tracked={ws.trackAdvanceTax}
         />
@@ -319,6 +290,7 @@ function AdvanceTab({
   deadlines,
   filed,
   today,
+  joinedOn,
   canTax,
   tracked,
 }: {
@@ -328,6 +300,7 @@ function AdvanceTab({
   deadlines: ReturnType<typeof deadlinesForFY>;
   filed: Map<string, { amount: number | null; filedOn: Date }>;
   today: string;
+  joinedOn: string;
   canTax: boolean;
   tracked: boolean;
 }) {
@@ -347,7 +320,8 @@ function AdvanceTab({
             const f = filed.get(`${d.kind}:${d.period}`);
             const due = applyBps(estimate, d.cumulativeBps ?? 10_000);
             const short = Math.max(0, due - paidBy[i]);
-            const isLate = !f && d.dueOn < today;
+            const isLate = !f && d.dueOn < today && d.dueOn >= joinedOn;
+            const beforeJoining = !f && d.dueOn < joinedOn;
             return (
               <li key={d.period} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4", isLate && "bg-late/[0.035]")}>
                 <div className="min-w-0 flex-1 basis-48">
@@ -370,7 +344,7 @@ function AdvanceTab({
                   ) : canTax ? (
                     <MarkFiledButton target={{ kind: d.kind, period: d.period, dueOn: d.dueOn, title: d.title }} today={today} size="xs" label="Mark paid" />
                   ) : (
-                    <StatusPill tone={isLate ? "late" : "muted"}>{isLate ? "Late" : "Upcoming"}</StatusPill>
+                    <StatusPill tone={isLate ? "late" : "muted"}>{isLate ? "Late" : beforeJoining ? "Before you joined" : "Upcoming"}</StatusPill>
                   )}
                 </div>
               </li>

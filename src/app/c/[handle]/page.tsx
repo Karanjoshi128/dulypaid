@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatMonth } from "@/lib/dates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -135,7 +136,7 @@ export default async function MediaKitPublicPage({ params }: { params: Promise<{
                 <KitStats socials={ws.socials} />
                 {updated && (
                   <p className="text-muted-foreground mt-2 text-xs">
-                    Updated {updated.toLocaleDateString("en-IN", { month: "short", year: "numeric" })}.
+                    Updated {formatMonth(updated)}.
                   </p>
                 )}
               </section>

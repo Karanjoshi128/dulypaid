@@ -67,6 +67,12 @@ export default async function EditDealPage({ params }: { params: Promise<{ id: s
         brands={brands}
         workspace={{ gstRegistered: ws.gstRegistered, stateCode: ws.stateCode }}
         aiEnabled={false}
+        defaults={{
+          agencyFeeMode: ws.defaultAgencyMode,
+          tdsPreset: ws.defaultTdsPreset,
+          paymentTermsDays: ws.defaultTermsDays,
+          termsFrom: ws.defaultTermsFrom,
+        }}
       />
     </div>
   );

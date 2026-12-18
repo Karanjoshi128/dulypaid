@@ -17,6 +17,9 @@ import { PLATFORM_LABEL, PLATFORMS, type PlatformId } from "@/lib/labels";
 import { formatINR } from "@/lib/money";
 import { archiveInquiry, deleteRate, deleteSocial, saveProfile, saveRate, saveSocial, setBrandOnKit } from "./actions";
 
+/** Follower counts the way brands write them: 410K, 1.2M (not 4.1L). */
+const compactCount = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
 const splitList = (s: string) =>
   s
     .split(",")
@@ -307,7 +310,7 @@ export function SocialsEditor({
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-bold">@{s.handle}</div>
               <div className="text-muted-foreground text-xs tabular-nums">
-                {s.followers != null ? `${s.followers.toLocaleString("en-IN")} followers` : "no follower count"}
+                {s.followers != null ? `${compactCount.format(s.followers)} followers` : "no follower count"}
                 {s.avgViews != null ? ` · ${s.avgViews.toLocaleString("en-IN")} avg views` : ""}
                 {s.engagementBps != null ? ` · ${(s.engagementBps / 100).toFixed(1)}% ER` : ""}
               </div>

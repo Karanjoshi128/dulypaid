@@ -26,12 +26,14 @@ type Row = {
   total: number;
   gst: number;
   settled: number;
-  pay: PayStatus | "DRAFT" | "CANCELLED";
+  /** READY: issued but not sent, shared or opened yet (and nothing paid). */
+  pay: PayStatus | "DRAFT" | "READY" | "CANCELLED";
 };
 
 const TABS: { value: string; label: string; match: (r: Row) => boolean; tone?: "late" | "due" }[] = [
   { value: "all", label: "All", match: () => true },
   { value: "DRAFT", label: "Drafts", match: (r) => r.pay === "DRAFT" },
+  { value: "READY", label: "To send", match: (r) => r.pay === "READY" },
   { value: "AWAITING", label: "Awaiting", match: (r) => r.pay === "AWAITING" },
   { value: "DUE_SOON", label: "Due soon", match: (r) => r.pay === "DUE_SOON", tone: "due" },
   { value: "OVERDUE", label: "Overdue", match: (r) => r.pay === "OVERDUE", tone: "late" },
@@ -60,24 +62,26 @@ export default async function InvoicesPage({
     include: { brand: { select: { name: true } }, deal: { select: { title: true } } },
     orderBy: [{ issueOn: "desc" }, { seq: "desc" }],
   });
-  const rows: Row[] = invoices.map((i) => ({
-    id: i.id,
-    number: i.number,
-    status: i.status,
-    brand: i.brand.name,
-    campaign: i.deal?.title ?? null,
-    issueOn: dateToISO(i.issueOn),
-    dueOn: dateToISO(i.dueOn),
-    total: i.total,
-    gst: i.cgst + i.sgst + i.igst,
-    settled: i.settled,
-    pay:
-      i.status === "DRAFT"
-        ? "DRAFT"
-        : i.status === "CANCELLED"
-          ? "CANCELLED"
-          : invoicePayStatus({ total: i.total, settled: i.settled, dueOn: dateToISO(i.dueOn) }, today, ctx.workspace.reminderLeadDays),
-  }));
+  const rows: Row[] = invoices.map((i) => {
+    const pay =
+      i.status === "DRAFT" || i.status === "CANCELLED"
+        ? i.status
+        : invoicePayStatus({ total: i.total, settled: i.settled, dueOn: dateToISO(i.dueOn) }, today, ctx.workspace.reminderLeadDays);
+    const unsent = i.status === "ISSUED" && i.viewCount === 0 && !i.brandPaidAt;
+    return {
+      id: i.id,
+      number: i.number,
+      status: i.status,
+      brand: i.brand.name,
+      campaign: i.deal?.title ?? null,
+      issueOn: dateToISO(i.issueOn),
+      dueOn: dateToISO(i.dueOn),
+      total: i.total,
+      gst: i.cgst + i.sgst + i.igst,
+      settled: i.settled,
+      pay: unsent && pay === "AWAITING" ? "READY" : pay,
+    };
+  });
   const status = TABS.some((t) => t.value === sp.status) ? sp.status! : "all";
   const shown = rows.filter(TABS.find((t) => t.value === status)!.match);
   const live = rows.filter((r) => r.pay !== "DRAFT" && r.pay !== "CANCELLED");
@@ -126,7 +130,10 @@ export default async function InvoicesPage({
             basePath="/invoices"
             current={status}
             keep={{ fy: sp.fy, q: sp.q }}
-            tabs={TABS.map((t) => ({ value: t.value, label: t.label, count: rows.filter(t.match).length, tone: t.tone }))}
+            tabs={TABS.map((t) => ({ value: t.value, label: t.label, count: rows.filter(t.match).length, tone: t.tone })).filter(
+              // "To send" only shows up when something is waiting to go out.
+              (t) => t.value !== "READY" || t.count > 0 || status === "READY",
+            )}
           />
           {shown.length === 0 ? (
             <p className="text-muted-foreground py-10 text-center text-sm">Nothing in this view.</p>
@@ -161,6 +168,8 @@ export default async function InvoicesPage({
                         </span>
                         {r.pay === "DRAFT" ? (
                           <StatusPill tone="muted">Draft</StatusPill>
+                        ) : r.pay === "READY" ? (
+                          <StatusPill tone="brand">Ready to send</StatusPill>
                         ) : r.pay === "CANCELLED" ? (
                           <StatusPill tone="muted">Cancelled</StatusPill>
                         ) : (

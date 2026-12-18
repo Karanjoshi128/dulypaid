@@ -17,7 +17,7 @@ export interface EmailMessage {
 
 /** Sends through Resend's REST API. Throws a readable UserError on failure. */
 export async function sendEmail(msg: EmailMessage): Promise<{ id: string }> {
-  if (!features.email()) throw new UserError("Email isn't configured on this deployment (RESEND_API_KEY).");
+  if (!features.email()) throw new UserError("Sending email isn't available right now. Share the invoice link instead.");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {

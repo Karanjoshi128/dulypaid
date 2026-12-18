@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeReminders, digestSummary, type ReminderInput } from "@/lib/reminders";
 import { dealPayStatus, invoicePayStatus } from "@/lib/status";
-import { deadlinesForFY, tdsVisibleFrom, type TaxSettings } from "@/lib/tax-calendar";
+import { deadlinesBetween, deadlinesForFY, tdsVisibleFrom, type TaxSettings } from "@/lib/tax-calendar";
 
 const TODAY = "2026-10-24";
 
@@ -88,12 +88,36 @@ describe("computeReminders", () => {
   it("asks for an invoice once everything is live and none exists", () => {
     const input = base();
     input.deals = [
-      { id: "d1", title: "Diwali drop", brandName: "Masala Box", stage: "DELIVERED", hasLiveInvoice: false, allLiveOn: "2026-10-20", exclusivityUntil: null },
-      { id: "d2", title: "Just live", brandName: "Masala Box", stage: "DELIVERED", hasLiveInvoice: false, allLiveOn: "2026-10-24", exclusivityUntil: null },
-      { id: "d3", title: "Invoiced", brandName: "Masala Box", stage: "DELIVERED", hasLiveInvoice: true, allLiveOn: "2026-10-01", exclusivityUntil: null },
+      { id: "d1", title: "Diwali drop", brandName: "Masala Box", stage: "DELIVERED", hasLiveInvoice: false, allLiveOn: "2026-10-20", exclusivityUntil: null, usageRightsUntil: null },
+      { id: "d2", title: "Just live", brandName: "Masala Box", stage: "DELIVERED", hasLiveInvoice: false, allLiveOn: "2026-10-24", exclusivityUntil: null, usageRightsUntil: null },
+      { id: "d3", title: "Invoiced", brandName: "Masala Box", stage: "DELIVERED", hasLiveInvoice: true, allLiveOn: "2026-10-01", exclusivityUntil: null, usageRightsUntil: null },
     ];
     const keys = computeReminders(input).map((x) => x.key);
     expect(keys).toEqual(["invoice:d1"]);
+  });
+
+  it("flags exclusivity and usage rights 14 days out and again on the day", () => {
+    const input = base();
+    const deal = { title: "Diwali drop", brandName: "Masala Box", hasLiveInvoice: true, allLiveOn: null };
+    input.deals = [
+      { ...deal, id: "d1", stage: "CLOSED", exclusivityUntil: "2026-11-07", usageRightsUntil: "2026-10-24" },
+      { ...deal, id: "d2", stage: "DELIVERED", exclusivityUntil: "2026-11-08", usageRightsUntil: "2026-10-23" },
+      { ...deal, id: "d3", stage: "NEGOTIATING", exclusivityUntil: "2026-10-30", usageRightsUntil: null },
+      { ...deal, id: "d4", stage: "LOST", exclusivityUntil: null, usageRightsUntil: "2026-10-30" },
+    ];
+    const r = computeReminders(input);
+    const byKey = Object.fromEntries(r.map((x) => [x.key, x]));
+    expect(Object.keys(byKey).sort()).toEqual(["exclusivity:d1:2026-11-07:soon", "usage:d1:2026-10-24:today"]);
+    const soon = byKey["exclusivity:d1:2026-11-07:soon"];
+    expect(soon.title).toBe("Exclusivity ends in 14 days");
+    expect(soon.detail).toContain("competing brands from 8 Nov 2026");
+    const today = byKey["usage:d1:2026-10-24:today"];
+    expect(today.title).toBe("Usage rights end today");
+    expect(today).toMatchObject({ category: "CAMPAIGN", severity: "INFO", href: "/deals/d1" });
+    input.today = "2026-11-06";
+    expect(computeReminders(input).find((x) => x.key.startsWith("exclusivity:d1"))!.title).toBe(
+      "Exclusivity ends tomorrow",
+    );
   });
 
   it("asks to confirm TDS only once it should be visible in Form 168", () => {
@@ -124,6 +148,25 @@ describe("computeReminders", () => {
     expect(r.map((x) => x.key)).toEqual(["tax:GSTR1:2026-09", "tax:GSTR3B:2026-09"]);
     expect(r[1].title).toBe("Late by 4 days");
     expect(r[0].severity).toBe("CRITICAL");
+    expect(r[0].detail).toContain("Mark it filed once done.");
+  });
+
+  it("asks for advance tax to be marked paid, not filed", () => {
+    const input = base();
+    input.today = "2026-12-10";
+    input.deadlines = deadlinesForFY("2026-27", {
+      gstRegistered: false,
+      gstFrequency: "MONTHLY",
+      stateCode: "27",
+      gstStateCategory: null,
+      trackAdvanceTax: true,
+      presumptive: false,
+      itrDueOn: "07-31",
+    }).filter((d) => d.dueOn >= "2026-12-01");
+    const [r] = computeReminders(input);
+    expect(r.key).toBe("tax:ADVANCE_TAX:2026-27-I3");
+    expect(r.title).toBe("Due in 5 days");
+    expect(r.detail).toContain("Mark it paid once done.");
   });
 
   it("summarises for the digest subject", () => {
@@ -178,6 +221,17 @@ describe("tax calendar", () => {
   it("skips GST entirely when not registered", () => {
     const d = deadlinesForFY("2026-27", { ...monthly, gstRegistered: false });
     expect(d.some((x) => x.kind.startsWith("GST"))).toBe(false);
+  });
+
+  it("leaves out deadlines from before the workspace joined, but only in date windows", () => {
+    const s = { ...monthly, gstRegistered: false, trackFrom: "2026-12-19" };
+    expect(deadlinesBetween("2026-12-01", "2027-03-31", s).map((x) => x.dueOn)).toEqual(["2027-03-15"]);
+    expect(deadlinesBetween("2026-12-01", "2027-03-31", { ...s, trackFrom: null }).map((x) => x.dueOn)).toEqual([
+      "2026-12-15",
+      "2027-03-15",
+    ]);
+    // The full-year list still has everything, for the "Before you joined" group.
+    expect(deadlinesForFY("2026-27", s).filter((x) => x.kind === "ADVANCE_TAX")).toHaveLength(4);
   });
 
   it("knows when TDS shows up in Form 168", () => {

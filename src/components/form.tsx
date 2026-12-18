@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { addDays, addMonths, formatDay, isISODate, todayISO } from "@/lib/dates";
 import { formatINR, paiseToInput, parseAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -180,6 +182,51 @@ export function PercentInput({
   );
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH_LONG = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "long", year: "numeric" });
+const DAY_LONG = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const toISO = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+
+/**
+ * Reads a typed date, day first as people write it in India: "19 Dec 2026",
+ * "19/12/2026", "19-12-26", "19 dec" (this year) or "2026-12-19".
+ */
+export function parseTypedDate(text: string, today = todayISO()): string | null {
+  const s = text.trim().toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return isISODate(s as unknown) ? s : null;
+  const thisYear = Number(today.slice(0, 4));
+  const year = (y: string | undefined) => {
+    if (!y) return thisYear;
+    const n = Number(y);
+    return y.length <= 2 ? 2000 + n : n;
+  };
+  // With no year, take the nearest one: "12 Jan" typed in December means next month.
+  const build = (y: string | undefined, month: number, day: number) => {
+    let iso = toISO(year(y), month, day);
+    if (!y && isISODate(iso as unknown) && iso < addMonths(today, -6)) iso = toISO(thisYear + 1, month, day);
+    return isISODate(iso as unknown) ? iso : null;
+  };
+  let m = s.match(/^(\d{1,2})[\s/.-](\d{1,2})(?:[\s/.-](\d{2}|\d{4}))?$/);
+  if (m) return build(m[3], Number(m[2]), Number(m[1]));
+  m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s/.-]?([a-z]{3,9})\.?(?:[\s/.-](\d{2}|\d{4}))?$/);
+  const dm = m ? { d: m[1], mon: m[2], y: m[3] } : null;
+  const m2 = dm ? null : s.match(/^([a-z]{3,9})\.?[\s/.-]?(\d{1,2})(?:st|nd|rd|th)?(?:[\s/.-](\d{2}|\d{4}))?$/);
+  const parts = dm ?? (m2 ? { d: m2[2], mon: m2[1], y: m2[3] } : null);
+  if (!parts) return null;
+  const month = MONTHS.findIndex((x) => parts.mon.startsWith(x)) + 1;
+  if (!month) return null;
+  return build(parts.y, month, Number(parts.d));
+}
+
+/**
+ * Date field that shows "19 Dec 2026" whatever the browser's locale. Type a
+ * date (day first) or pick one from the calendar. Value is an ISO day.
+ */
 export function DateInput({
   value,
   onChange,
@@ -187,6 +234,8 @@ export function DateInput({
   className,
   min,
   max,
+  required,
+  "aria-invalid": ariaInvalid,
 }: {
   value: string | null;
   onChange: (iso: string | null) => void;
@@ -194,17 +243,244 @@ export function DateInput({
   className?: string;
   min?: string;
   max?: string;
+  /** Hides "Clear" and ignores an emptied field. */
+  required?: boolean;
+  "aria-invalid"?: boolean;
 }) {
+  // While the field is being typed in, `draft` holds the raw text.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const calId = useId();
+  const inRange = (iso: string) => (!min || iso >= min) && (!max || iso <= max);
+  const draftInvalid = draft !== null && draft.trim() !== "" && !(parseTypedDate(draft) && inRange(parseTypedDate(draft)!));
+
+  function commit(): boolean {
+    if (draft === null) return false;
+    const changed = draft.trim() !== (value ? formatDay(value) : "");
+    if (draft.trim() === "") {
+      if (!required && value !== null) onChange(null);
+      setDraft(null);
+      return changed;
+    }
+    const iso = parseTypedDate(draft);
+    if (iso && inRange(iso)) {
+      if (iso !== value) onChange(iso);
+      setDraft(null);
+    }
+    return changed;
+  }
+
   return (
-    <Input
-      id={id}
-      type="date"
-      min={min}
-      max={max}
-      value={value ?? ""}
-      onChange={(e) => onChange(e.target.value || null)}
-      className={cn("figure", className)}
-    />
+    <div className={cn("relative", className)}>
+      <Input
+        id={id}
+        type="text"
+        inputMode="text"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder="DD Mon YYYY"
+        aria-invalid={ariaInvalid || draftInvalid || undefined}
+        title={draftInvalid ? "Type a date like 19 Dec 2026, or pick one from the calendar" : undefined}
+        value={draft ?? (value ? formatDay(value) : "")}
+        onFocus={(e) => {
+          setDraft(e.target.value);
+          e.target.select();
+        }}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          commit();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && commit()) e.preventDefault();
+          if (e.key === "ArrowDown" && e.altKey) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+        className="figure pr-11"
+      />
+      <Popover
+        open={open}
+        onOpenChange={(o) => {
+          if (o) commit();
+          setOpen(o);
+        }}
+      >
+        <PopoverTrigger
+          aria-label={value ? `Choose date, ${formatDay(value)} selected` : "Choose date"}
+          className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/40 absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-[9px] outline-none focus-visible:ring-3"
+        >
+          <CalendarDays className="size-4" />
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-auto p-3"
+          initialFocus={() => document.getElementById(calId)?.querySelector<HTMLElement>('[data-iso][tabindex="0"]') ?? true}
+        >
+          <Calendar
+            id={calId}
+            value={value}
+            min={min}
+            max={max}
+            required={required}
+            onPick={(iso) => {
+              setDraft(null);
+              if (iso !== value) onChange(iso);
+              setOpen(false);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function Calendar({
+  id,
+  value,
+  min,
+  max,
+  required,
+  onPick,
+}: {
+  id: string;
+  value: string | null;
+  min?: string;
+  max?: string;
+  required?: boolean;
+  onPick: (iso: string | null) => void;
+}) {
+  const today = todayISO();
+  const [focused, setFocused] = useState(() => value ?? (max && today > max ? max : min && today < min ? min : today));
+  const gridRef = useRef<HTMLDivElement>(null);
+  const keyNav = useRef(false);
+  const labelId = useId();
+  const disabled = (iso: string) => Boolean((min && iso < min) || (max && iso > max));
+
+  // Move real focus with the roving day, but only after keyboard moves.
+  useEffect(() => {
+    if (!keyNav.current) return;
+    keyNav.current = false;
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-iso="${focused}"]`)?.focus();
+  }, [focused]);
+
+  const [y, m] = focused.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const lead = first.getUTCDay();
+  const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells: (string | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: daysIn }, (_, i) => toISO(y, m, i + 1)),
+  ];
+  while (cells.length % 7) cells.push(null);
+  const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+
+  const go = (iso: string, fromKeys = false) => {
+    keyNav.current = fromKeys;
+    setFocused(iso);
+  };
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    const dow = new Date(`${focused}T00:00:00Z`).getUTCDay();
+    const moves: Record<string, () => string> = {
+      ArrowLeft: () => addDays(focused, -1),
+      ArrowRight: () => addDays(focused, 1),
+      ArrowUp: () => addDays(focused, -7),
+      ArrowDown: () => addDays(focused, 7),
+      Home: () => addDays(focused, -dow),
+      End: () => addDays(focused, 6 - dow),
+      PageUp: () => addMonths(focused, e.shiftKey ? -12 : -1),
+      PageDown: () => addMonths(focused, e.shiftKey ? 12 : 1),
+    };
+    const move = moves[e.key];
+    if (!move) return;
+    e.preventDefault();
+    go(move(), true);
+  }
+
+  return (
+    <div id={id} className="w-[17.5rem] max-w-[calc(100vw-2.5rem)]">
+      <div className="flex items-center justify-between gap-2 pb-2">
+        <button
+          type="button"
+          aria-label="Previous month"
+          onClick={() => go(addMonths(focused, -1))}
+          className="hover:bg-accent focus-visible:ring-ring/40 grid size-9 place-items-center rounded-[10px] outline-none focus-visible:ring-3"
+        >
+          <ChevronLeft className="size-4" />
+        </button>
+        <div id={labelId} aria-live="polite" className="text-sm font-bold">
+          {MONTH_LONG.format(first)}
+        </div>
+        <button
+          type="button"
+          aria-label="Next month"
+          onClick={() => go(addMonths(focused, 1))}
+          className="hover:bg-accent focus-visible:ring-ring/40 grid size-9 place-items-center rounded-[10px] outline-none focus-visible:ring-3"
+        >
+          <ChevronRight className="size-4" />
+        </button>
+      </div>
+      <div ref={gridRef} role="grid" aria-labelledby={labelId} onKeyDown={onKeyDown} className="text-center">
+        <div role="row" className="grid grid-cols-7">
+          {WEEKDAYS.map((d, i) => (
+            <div key={d} role="columnheader" aria-label={WEEKDAYS_LONG[i]} className="text-muted-foreground py-1 text-[0.6875rem] font-bold">
+              {d}
+            </div>
+          ))}
+        </div>
+        {weeks.map((week, wi) => (
+          <div key={wi} role="row" className="grid grid-cols-7">
+            {week.map((iso, di) =>
+              iso ? (
+                <div key={iso} role="gridcell" aria-selected={iso === value}>
+                  <button
+                    type="button"
+                    data-iso={iso}
+                    tabIndex={iso === focused ? 0 : -1}
+                    disabled={disabled(iso)}
+                    aria-label={DAY_LONG.format(new Date(`${iso}T00:00:00Z`)).replace(/,/g, "")}
+                    aria-current={iso === today ? "date" : undefined}
+                    aria-pressed={iso === value}
+                    onClick={() => onPick(iso)}
+                    onFocus={() => iso !== focused && setFocused(iso)}
+                    className={cn(
+                      "figure mx-auto grid size-9 place-items-center rounded-[10px] text-sm outline-none transition-colors",
+                      "focus-visible:ring-ring/50 focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-35",
+                      iso === value ? "bg-foreground text-background font-bold" : "hover:bg-accent",
+                      iso === today && iso !== value && "text-brand-ink font-bold underline decoration-2 underline-offset-4",
+                    )}
+                  >
+                    {Number(iso.slice(8))}
+                  </button>
+                </div>
+              ) : (
+                <div key={`e${wi}-${di}`} role="gridcell" />
+              ),
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2 border-t pt-2">
+        <button
+          type="button"
+          disabled={disabled(today)}
+          onClick={() => onPick(today)}
+          className="hover:bg-accent focus-visible:ring-ring/40 h-8 rounded-[9px] px-2.5 text-xs font-bold outline-none focus-visible:ring-3 disabled:opacity-40"
+        >
+          Today
+        </button>
+        {!required && value && (
+          <button
+            type="button"
+            onClick={() => onPick(null)}
+            className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring/40 h-8 rounded-[9px] px-2.5 text-xs font-bold outline-none focus-visible:ring-3"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 

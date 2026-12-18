@@ -7,7 +7,7 @@ import { addDays, diffDays, formatDay } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { msmeInterest } from "@/lib/msme";
 import { invoicePayStatus, outstandingOf } from "@/lib/status";
-import { tdsVisibleFrom, type Deadline } from "@/lib/tax-calendar";
+import { isPaymentKind, tdsVisibleFrom, type Deadline } from "@/lib/tax-calendar";
 
 export type ReminderCategory = "OVERDUE" | "PAYMENT" | "TAX" | "CAMPAIGN";
 export type ReminderSeverity = "INFO" | "WARN" | "CRITICAL";
@@ -47,6 +47,8 @@ export interface ReminderInput {
     /** The last go-live date when every deliverable is live; null otherwise. */
     allLiveOn: string | null;
     exclusivityUntil: string | null;
+    /** The last day the brand may use the content. */
+    usageRightsUntil: string | null;
   }[];
   deliverables: {
     id: string;
@@ -73,10 +75,16 @@ export interface ReminderInput {
 const DRAFT_WINDOW = 3;
 const APPROVAL_WAIT = 3;
 const RAISE_INVOICE_AFTER = 2;
-const EXCLUSIVITY_WINDOW = 7;
+/** Exclusivity and usage rights: a heads-up this many days before they end, then on the day. */
+const RIGHTS_WINDOW = 14;
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** "today", "tomorrow", "in 5 days" for a date `left` days away. */
+function inDays(left: number) {
+  return left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${plural(left, "day")}`;
 }
 
 /** Lead window per deadline kind: how early it starts nagging. */
@@ -124,7 +132,7 @@ export function computeReminders(input: ReminderInput): Reminder[] {
         kind: "payment_due",
         severity: "WARN",
         subject: inv.brandName,
-        title: left === 0 ? "Payment due today" : `Payment due in ${plural(left, "day")}`,
+        title: `Payment due ${inDays(left)}`,
         detail: `${ref}${formatINR(outstanding)} expected · due ${formatDay(inv.dueOn)}`,
         href,
         dueOn: inv.dueOn,
@@ -132,7 +140,7 @@ export function computeReminders(input: ReminderInput): Reminder[] {
     }
   }
 
-  // ---- Deals: raise the invoice, exclusivity ending
+  // ---- Deals: raise the invoice, exclusivity and usage rights ending
   for (const d of input.deals) {
     if (d.stage === "LOST") continue;
     if (!d.hasLiveInvoice && d.allLiveOn && diffDays(today, d.allLiveOn) >= RAISE_INVOICE_AFTER) {
@@ -148,19 +156,39 @@ export function computeReminders(input: ReminderInput): Reminder[] {
         dueOn: d.allLiveOn,
       });
     }
-    if (d.exclusivityUntil) {
-      const left = diffDays(d.exclusivityUntil, today);
-      if (left >= 0 && left <= EXCLUSIVITY_WINDOW) {
-        out.push({
-          key: `exclusivity:${d.id}:${d.exclusivityUntil}`,
-          category: "CAMPAIGN",
+    // Terms that run out: a heads-up two weeks out, then a fresh one on the day.
+    if (d.stage !== "NEGOTIATING") {
+      const terms = [
+        {
+          on: d.exclusivityUntil,
+          key: "exclusivity",
           kind: "exclusivity_ending",
+          ends: "Exclusivity ends",
+          after: (on: string) => `you can work with competing brands from ${formatDay(addDays(on, 1))}.`,
+        },
+        {
+          on: d.usageRightsUntil,
+          key: "usage",
+          kind: "usage_rights_ending",
+          ends: "Usage rights end",
+          after: (on: string) =>
+            `the brand can use your content until ${formatDay(on)}. After that they need to pay to extend it.`,
+        },
+      ];
+      for (const t of terms) {
+        if (!t.on) continue;
+        const left = diffDays(t.on, today);
+        if (left < 0 || left > RIGHTS_WINDOW) continue;
+        out.push({
+          key: `${t.key}:${d.id}:${t.on}:${left === 0 ? "today" : "soon"}`,
+          category: "CAMPAIGN",
+          kind: t.kind,
           severity: "INFO",
           subject: d.brandName,
-          title: left === 0 ? "Exclusivity ends today" : `Exclusivity ends in ${plural(left, "day")}`,
-          detail: `${d.title} · you can take competing brands from ${formatDay(addDays(d.exclusivityUntil, 1))}.`,
+          title: `${t.ends} ${inDays(left)}`,
+          detail: `${d.title} · ${t.after(t.on)}`,
           href: `/deals/${d.id}`,
-          dueOn: d.exclusivityUntil,
+          dueOn: t.on,
         });
       }
     }
@@ -182,9 +210,7 @@ export function computeReminders(input: ReminderInput): Reminder[] {
           subject: v.brandName,
           title: late
             ? `Draft submission late by ${plural(-left, "day")}`
-            : left === 0
-              ? "Draft submission due today"
-              : `Draft submission due in ${plural(left, "day")}`,
+            : `Draft submission due ${inDays(left)}`,
           detail: `${v.label} · due ${formatDay(v.draftDueOn)}`,
           href,
           dueOn: v.draftDueOn,
@@ -256,10 +282,8 @@ export function computeReminders(input: ReminderInput): Reminder[] {
       subject: d.title,
       title: late
         ? `Late by ${plural(-left, "day")}`
-        : left === 0
-          ? "Due today"
-          : `Due in ${plural(left, "day")}`,
-      detail: `${formatDay(d.dueOn)} · ${d.detail} Mark it filed once done.`,
+        : `Due ${inDays(left)}`,
+      detail: `${formatDay(d.dueOn)} · ${d.detail} Mark it ${isPaymentKind(d.kind) ? "paid" : "filed"} once done.`,
       href: "/tax",
       dueOn: d.dueOn,
     });

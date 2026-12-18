@@ -19,7 +19,7 @@ import {
   STAGES,
   deliverableLabel,
 } from "@/lib/labels";
-import { bps, id, isoDate, optHttpUrl, optIsoDate, optText, paise, reqText, stateCode } from "@/lib/validation";
+import { bps, id, isoDate, optEmail, optHttpUrl, optIsoDate, optText, paise, reqText, stateCode } from "@/lib/validation";
 import { logActivity, syncDealStage } from "@/lib/server/deal-ops";
 import { assertCanAddDeal } from "@/lib/server/plan";
 import { touchReminders } from "@/lib/server/notifications";
@@ -32,6 +32,17 @@ const deliverableInput = z.object({
   title: optText(120),
   draftDueOn: optIsoDate,
   goLiveOn: optIsoDate,
+});
+
+/** Optional brand contact from the new-deal form. Saved only if the brand has none yet. */
+const contactInput = z.object({
+  name: optText(120),
+  email: optEmail,
+  phone: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.trim() : null))
+    .refine((v) => v === null || /^[+\d][\d\s-]{6,18}$/.test(v), "Enter a valid phone number"),
 });
 
 const dealInput = z.object({
@@ -62,6 +73,7 @@ const dealInput = z.object({
   notes: optText(5000),
   source: z.enum(["MANUAL", "AI", "INQUIRY"]).optional(),
   deliverables: z.array(deliverableInput).max(40).optional(),
+  contact: contactInput.optional(),
 });
 
 export type DealInput = z.input<typeof dealInput>;
@@ -154,6 +166,16 @@ export async function saveDeal(raw: DealInput) {
           })),
         });
       }
+      // The brand contact is who invoices and WhatsApp nudges go to; only add one if the brand has none.
+      const c = v.contact;
+      if (c && (c.name || c.email || c.phone)) {
+        const hasContact = await tx.brandContact.count({ where: { brandId } });
+        if (!hasContact) {
+          await tx.brandContact.create({
+            data: { brandId, name: c.name ?? `${brand.name} team`, email: c.email, phone: c.phone, isBilling: true },
+          });
+        }
+      }
       await logActivity(tx, {
         workspaceId: ws.id,
         dealId: deal.id,
@@ -167,6 +189,7 @@ export async function saveDeal(raw: DealInput) {
     await touchReminders(ws.id);
     revalidatePath("/deals");
     revalidatePath(`/deals/${result.id}`);
+    if (v.contact && !v.id) revalidatePath("/brands");
     return result;
   });
 }

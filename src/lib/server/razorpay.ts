@@ -17,7 +17,7 @@ export interface RzpSubscription {
 async function rzp<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const id = process.env.RAZORPAY_KEY_ID;
   const secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!id || !secret) throw new UserError("Billing isn't configured on this deployment.");
+  if (!id || !secret) throw new UserError("Paid plans aren't open yet. Everything is free during early access.");
   const res = await fetch(`${API}${path}`, {
     method: init.method ?? "GET",
     headers: {

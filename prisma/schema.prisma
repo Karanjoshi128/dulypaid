@@ -417,6 +417,15 @@ model Invoice {
   sentAt        DateTime?
   sentTo        String?
   cancelledAt   DateTime?
+  /// Unguessable token for the brand-facing page at /i/<token>; set once the invoice is issued.
+  shareToken    String?       @unique
+  /// Views of /i/<token> by anyone outside the workspace.
+  viewCount     Int           @default(0)
+  firstViewedAt DateTime?
+  lastViewedAt  DateTime?
+  /// The brand pressed "I've paid" on the hosted page. A claim, not a payment: the creator confirms it.
+  brandPaidAt   DateTime?
+  brandPaidRef  String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 

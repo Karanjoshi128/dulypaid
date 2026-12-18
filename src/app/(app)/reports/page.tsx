@@ -10,11 +10,14 @@ import { PlatformIcon } from "@/components/platform-icons";
 import { pageCtx } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { currentFY, dateToISO, formatMonthShort, fyMonths, fyQuarter, fyRange, isValidFY, recentFYs } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
+import { formatINR as fmtINR } from "@/lib/money";
 import { PLATFORM_LABEL, type PlatformId } from "@/lib/labels";
 
 export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";
+
+/** A year-end summary: whole rupees throughout (the exports keep the paise). */
+const formatINR = (paise: number) => fmtINR(Math.round(paise / 100) * 100);
 
 const EXPORTS = [
   { kind: "invoices", label: "Invoices register", hint: "Every invoice with GST split and settlement" },
@@ -52,6 +55,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const spent = expenses.reduce((s, e) => s + (ws.gstRegistered ? e.amount - e.gstAmount : e.amount), 0);
   const tds = payments.reduce((s, p) => s + p.tdsDeducted, 0);
   const received = payments.reduce((s, p) => s + p.amount, 0);
+
+  // Only the parts that exist: "₹0 barter · ₹0 affiliate" is noise.
+  const grossParts =
+    [
+      `${formatINR(invoicedTaxable)} invoiced`,
+      barterValue > 0 ? `${formatINR(barterValue)} barter` : null,
+      affiliate > 0 ? `${formatINR(affiliate)} affiliate` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   const months = fyMonths(fy);
   const columns = months.map((m) => ({
@@ -101,27 +114,42 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         actions={<FyPicker fys={recentFYs(4)} current={fy} />}
       />
 
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-[var(--border)] lg:grid-cols-4">
-        {[
-          { k: "Gross receipts", v: gross, sub: `${formatINR(invoicedTaxable)} invoiced · ${formatINR(barterValue)} barter · ${formatINR(affiliate)} affiliate` },
-          { k: "Expenses", v: spent, sub: ws.gstRegistered ? "excl. GST you can claim" : "incl. GST" },
-          { k: "Profit before tax", v: gross - spent, sub: "an estimate, not advice" },
-          { k: "TDS credit", v: tds, sub: `${formatINR(received)} reached your bank` },
-        ].map((t) => (
-          <div key={t.k} className="bg-card min-w-0 p-4 sm:p-5">
-            <div className="label-caps">{t.k}</div>
-            <Money paise={t.v} className="mt-2 block text-xl font-medium sm:text-2xl" />
-            <div className="text-muted-foreground mt-1 line-clamp-2 text-xs">{t.sub}</div>
-          </div>
-        ))}
+      <section aria-labelledby="report-basis" className="space-y-2.5">
+        <p id="report-basis" className="text-muted-foreground text-xs font-semibold">
+          Income excl. GST, by invoice date. GST you collect is not your income.
+        </p>
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-[var(--border)] lg:grid-cols-4">
+          {[
+            { k: "Gross receipts", v: gross, sub: grossParts },
+            { k: "Expenses", v: spent, sub: ws.gstRegistered ? "excl. GST you can claim" : "incl. GST" },
+            { k: "Profit before tax", v: gross - spent, sub: "an estimate, not advice" },
+            { k: "TDS credit", v: tds, sub: `${formatINR(received)} reached your bank` },
+          ].map((t) => (
+            <div key={t.k} className="bg-card min-w-0 p-4 sm:p-5">
+              <div className="label-caps">{t.k}</div>
+              <Money paise={Math.round(t.v / 100) * 100} className="mt-2 block text-xl font-medium sm:text-2xl" />
+              <div className="text-muted-foreground mt-1 line-clamp-2 text-xs">{t.sub}</div>
+            </div>
+          ))}
+        </div>
       </section>
 
-      <Section title="Income by month" description="Taxable value invoiced plus approved affiliate earnings.">
-        <ColumnChart columns={columns} valueLabel="Income" ariaLabel={`Income by month, FY ${fy}`} thinLabels />
+      <Section title="Income by month" description="Taxable value invoiced (excl. GST) plus approved affiliate earnings. Tap or point at a month for figures.">
+        <ColumnChart
+          columns={columns}
+          valueLabel="Income"
+          ariaLabel={`Income by month, FY ${fy}`}
+          emptyNote={`No invoices or affiliate earnings in FY ${fy}.`}
+          thinLabels
+        />
       </Section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="By brand" bodyClassName="p-0 sm:p-0">
+        <Section
+          title="By brand"
+          description="Invoiced this FY, excl. GST and after any agency cut. The dashboard's Top brands shows deal value, before both."
+          bodyClassName="p-0 sm:p-0"
+        >
           {brands.length === 0 ? (
             <p className="text-muted-foreground px-5 pb-6 text-sm sm:px-6">No invoices this year.</p>
           ) : (
@@ -132,9 +160,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <BrandMonogram name={b.name} className="size-7 rounded-lg text-[0.5625rem]" />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{b.name}</span>
                     <span className="text-right">
-                      <Money paise={b.taxable} className="text-sm" />
+                      <Money paise={Math.round(b.taxable / 100) * 100} className="text-sm" />
                       <span className="text-muted-foreground block text-[0.6875rem]">
-                        {b.total - b.settled > 100 ? `${formatINR(b.total - b.settled)} owed` : "settled"}
+                        {b.total - b.settled > 100 ? `${formatINR(b.total - b.settled)} still owed, incl. GST` : "settled"}
                       </span>
                     </span>
                   </Link>
@@ -156,7 +184,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                         <PlatformIcon platform={p} className="size-3.5" />
                         {PLATFORM_LABEL[p as PlatformId] ?? p}
                       </span>
-                      <Money paise={v} className="text-muted-foreground text-xs" />
+                      <Money paise={Math.round(v / 100) * 100} className="text-muted-foreground text-xs" />
                     </div>
                     <div className="bg-muted mt-1.5 h-1 overflow-hidden rounded-full">
                       <div className="bg-chart-ink h-full rounded-full" style={{ width: `${(v / maxPlatform) * 100}%` }} />

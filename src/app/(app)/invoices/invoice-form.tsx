@@ -14,6 +14,7 @@ import { OUTSIDE_INDIA, STATES, stateName, supplyTypeFor, SUPPLY_LABEL, type Sup
 import { formatINR, formatPercent } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { saveInvoice } from "./actions";
+import { FinishDetails, type SellerDetails } from "./finish-details";
 
 export interface InvoiceBrand {
   id: string;
@@ -53,11 +54,14 @@ export function InvoiceForm({
   brands,
   workspace,
   problems,
+  seller,
 }: {
   initial: InvoiceFormValues;
   brands: InvoiceBrand[];
   workspace: { gstRegistered: boolean; stateCode: string | null; sacCode: string };
   problems: string[];
+  /** For the inline "Finish your invoice details" step. */
+  seller: { details: SellerDetails; canEdit: boolean; returnTo: string };
 }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
@@ -106,17 +110,7 @@ export function InvoiceForm({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
       <div className="min-w-0 space-y-6">
-        {problems.length > 0 && (
-          <div className="border-due/40 bg-due/[0.08] rounded-2xl border p-4 text-sm">
-            <div className="text-due-ink font-medium">Before you can issue this</div>
-            <ul className="text-muted-foreground mt-1.5 list-disc space-y-1 pl-5">
-              {problems.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground mt-2 text-xs">You can still save a draft now.</p>
-          </div>
-        )}
+        <FinishDetails problems={problems} details={seller.details} canEdit={seller.canEdit} returnTo={seller.returnTo} />
 
         <section className="bg-card rounded-2xl border p-5 sm:p-6">
           <div className="grid gap-5 sm:grid-cols-2">
@@ -302,6 +296,9 @@ export function InvoiceForm({
             {pending ? <Loader2 className="animate-spin" /> : <FileCheck2 />} Issue
           </Button>
         </div>
+        {problems.length > 0 && (
+          <p className="text-due-ink text-xs font-semibold leading-relaxed">Finish your invoice details to issue it. You can save a draft now.</p>
+        )}
         <p className="text-muted-foreground text-xs leading-relaxed">
           Issuing gives it the next number in your series and locks it, as GST rules require. Drafts stay editable.
         </p>

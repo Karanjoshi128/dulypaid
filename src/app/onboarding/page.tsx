@@ -44,7 +44,7 @@ export default async function OnboardingPage({
           </>
         )
       }
-      description="Four answers and the money math on every deal is worked out for you. Everything here can be changed later in Settings."
+      description="A few answers and the money math on every deal is worked out for you. You can change any of it later in Settings."
     >
       <OnboardingForm
         defaultName={creatingAnother ? "" : auth.user.name ?? ""}

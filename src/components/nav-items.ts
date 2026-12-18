@@ -57,6 +57,8 @@ export interface NavSection {
   href: string;
   icon: LucideIcon;
   tabs?: { label: string; href: string }[];
+  /** On the phone More sheet, list this section's pages under another section. */
+  moreWith?: NavSection["key"];
 }
 
 export const navSections: NavSection[] = [
@@ -84,7 +86,7 @@ export const navSections: NavSection[] = [
     ],
   },
   { key: "tax", label: "Tax", href: "/tax", icon: Landmark },
-  { key: "brands", label: "Brands", href: "/brands", icon: Building2 },
+  { key: "brands", label: "Brands", href: "/brands", icon: Building2, moreWith: "deals" },
   {
     key: "growth",
     label: "Growth",
@@ -96,6 +98,35 @@ export const navSections: NavSection[] = [
     ],
   },
 ];
+
+/** What the phone tab bar links to directly; everything else is in its More sheet. */
+export const phoneTabHrefs = ["/dashboard", "/deals", "/invoices", "/tax"];
+
+export interface MoreGroup {
+  label: string;
+  links: { label: string; href: string; icon: LucideIcon; badge?: number }[];
+}
+
+/**
+ * The phone More sheet, grouped like the desktop sections, without the pages
+ * the tab bar already has. Brands joins Deals ("Deals and brands").
+ */
+export function moreGroups(): MoreGroup[] {
+  const groups = new Map<NavSection["key"], MoreGroup>();
+  for (const s of navSections) {
+    const pages = (s.tabs ?? [{ label: s.label, href: s.href }]).filter((t) => !phoneTabHrefs.includes(t.href));
+    if (pages.length === 0) continue;
+    const links = pages.map((t) => ({ ...t, icon: navItems.find((i) => i.href === t.href)?.icon ?? s.icon }));
+    const host = s.moreWith ? groups.get(s.moreWith) : undefined;
+    if (host) {
+      host.label = `${host.label} and ${s.label.toLowerCase()}`;
+      host.links.push(...links);
+    } else {
+      groups.set(s.key, { label: s.label, links });
+    }
+  }
+  return [...groups.values()];
+}
 
 /** The section a path belongs to, if any. */
 export function sectionFor(pathname: string): NavSection | undefined {

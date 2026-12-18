@@ -26,6 +26,17 @@ export interface TaxSettings {
   presumptive: boolean;
   /** "MM-DD" */
   itrDueOn: string;
+  /**
+   * The day the workspace joined. deadlinesBetween() skips anything due
+   * before it, so a new creator isn't told they're late on dates that passed
+   * before they signed up. deadlinesForFY() still lists the whole year.
+   */
+  trackFrom?: string | null;
+}
+
+/** Payments (advance tax, PMT-06) are paid; returns are filed. */
+export function isPaymentKind(kind: TaxKind): boolean {
+  return kind === "ADVANCE_TAX" || kind === "GST_PMT06";
 }
 
 export const TAX_KIND_LABEL: Record<TaxKind, string> = {
@@ -160,7 +171,6 @@ export function tdsVisibleFrom(paidOn: string): string {
   return addDays(returnDue, 7);
 }
 
-
 /** Deadlines that fall inside a FY window, for calendar views spanning two FYs. */
 export function deadlinesBetween(
   from: string,
@@ -176,7 +186,7 @@ export function deadlinesBetween(
     .flatMap((fy) =>
       deadlinesForFY(fy, presumptiveFys ? { ...s, presumptive: presumptiveFys.includes(fy) } : s),
     )
-    .filter((d) => d.dueOn >= from && d.dueOn <= to)
+    .filter((d) => d.dueOn >= from && d.dueOn <= to && (!s.trackFrom || d.dueOn >= s.trackFrom))
     .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
 }
 

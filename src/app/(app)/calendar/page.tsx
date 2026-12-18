@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "Calendar" };
 export const dynamic = "force-dynamic";
 
-type Kind = "draft" | "live" | "due" | "late" | "paid" | "tax" | "exclusive";
+type Kind = "draft" | "live" | "due" | "late" | "paid" | "tax" | "exclusive" | "rights";
 
 interface CalEvent {
   day: string;
@@ -42,6 +42,7 @@ const KIND: Record<Kind, { label: string; chip: string; dot: string }> = {
   paid: { label: "Paid", chip: "bg-paid/12 text-paid-ink", dot: "bg-paid" },
   tax: { label: "Tax deadline", chip: "bg-tax/10 text-tax-ink", dot: "bg-tax" },
   exclusive: { label: "Exclusivity ends", chip: "bg-muted text-muted-foreground", dot: "bg-muted-foreground" },
+  rights: { label: "Usage rights end", chip: "bg-muted text-muted-foreground", dot: "bg-muted-foreground/60" },
 };
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -76,7 +77,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       include: { deal: { select: { id: true, brand: { select: { name: true } } } } },
     }),
     prisma.deal.findMany({
-      where: { workspaceId: ws.id, exclusivityUntil: range, stage: { not: "LOST" } },
+      where: { workspaceId: ws.id, stage: { not: "LOST" }, OR: [{ exclusivityUntil: range }, { usageRightsUntil: range }] },
       include: { brand: { select: { name: true } } },
     }),
     prisma.taxFiling.findMany({ where: { workspaceId: ws.id }, select: { kind: true, period: true } }),
@@ -107,7 +108,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     events.push({ day: dateToISO(p.receivedOn), kind: "paid", title: p.deal.brand.name, sub: `${formatINR(p.amount)} received`, href: `/deals/${p.deal.id}` });
   }
   for (const d of deals) {
-    events.push({ day: dateToISO(d.exclusivityUntil)!, kind: "exclusive", title: d.brand.name, sub: `Exclusivity ends · ${d.title}`, href: `/deals/${d.id}` });
+    const excl = dateToISO(d.exclusivityUntil);
+    if (excl && excl >= cells[0] && excl <= cells[cells.length - 1]) {
+      events.push({ day: excl, kind: "exclusive", title: d.brand.name, sub: `Exclusivity ends · ${d.title}`, href: `/deals/${d.id}` });
+    }
+    const rights = dateToISO(d.usageRightsUntil);
+    if (rights && rights >= cells[0] && rights <= cells[cells.length - 1]) {
+      events.push({ day: rights, kind: "rights", title: d.brand.name, sub: `Usage rights end · ${d.title}`, href: `/deals/${d.id}` });
+    }
   }
   for (const t of deadlinesBetween(cells[0], cells[cells.length - 1], taxSettingsOf(ws))) {
     if (filed.has(`${t.kind}:${t.period}`)) continue;
