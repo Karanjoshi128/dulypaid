@@ -474,7 +474,7 @@ export function MemberRow({
     });
   return (
     <li className="flex flex-wrap items-center gap-3 py-3">
-      <span className="bg-foreground text-background grid size-8 shrink-0 place-items-center rounded-lg font-mono text-[0.6875rem] font-semibold uppercase">
+      <span className="bg-brand text-brand-foreground grid size-8 shrink-0 place-items-center rounded-full text-[0.6875rem] font-extrabold uppercase">
         {(member.name || member.email).slice(0, 2)}
       </span>
       <div className="min-w-0 flex-1">

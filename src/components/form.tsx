@@ -57,7 +57,7 @@ export function NativeSelect({
     <div className={cn("relative", className)}>
       <select
         {...props}
-        className="border-input bg-card text-foreground hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] focus-visible:border-ring focus-visible:ring-ring/15 h-9 w-full min-w-0 appearance-none truncate rounded-lg border py-1 pr-8 pl-3 text-base shadow-[0_1px_1px_0_rgb(0_0_0/0.03)] transition-[color,border-color,box-shadow] outline-none focus-visible:ring-4 disabled:opacity-50 md:text-sm"
+        className="border-input bg-card text-foreground hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] focus-visible:border-ring focus-visible:ring-ring/15 h-10 w-full min-w-0 appearance-none truncate rounded-[12px] border-[1.5px] py-1 pr-8 pl-3 text-base transition-[color,border-color,box-shadow] outline-none focus-visible:ring-4 disabled:opacity-50 md:text-sm"
       >
         {children}
       </select>

@@ -7,7 +7,15 @@ export const alt = "Creator media kit";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+// Studio colours, fixed: next/og has no CSS variables.
+const C = { cream: "#fbf3e8", card: "#fffdf9", ink: "#25170e", muted: "#6f5f53", pink: "#ff4f8b", mari: "#ffb21e", pinkInk: "#c2185b" };
+
+const compact = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2)).toUpperCase();
+}
 
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
@@ -17,38 +25,51 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   });
   const name = ws?.publicEnabled ? ws.name : APP_NAME;
   const reach = ws?.publicEnabled ? ws.socials.reduce((s, x) => s + (x.followers ?? 0), 0) : 0;
-  const niches = ws?.publicEnabled ? ws.niches.slice(0, 3).join(" · ") : "";
+  const niches = ws?.publicEnabled ? [ws.niches.slice(0, 3).join(", "), ws.location].filter(Boolean).join(" · ") : "";
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#F7F5F0",
-          padding: "64px 72px 56px 112px",
-          position: "relative",
-          color: "#17140F",
-        }}
-      >
-        <div style={{ position: "absolute", left: 64, top: 0, bottom: 0, width: 6, borderLeft: "2px solid #D9472B", borderRight: "2px solid #D9472B", opacity: 0.6 }} />
-        <div style={{ display: "flex", fontSize: 24, letterSpacing: 4, color: "#6B655A", textTransform: "uppercase" }}>Media kit</div>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 96, fontWeight: 700, letterSpacing: -3, lineHeight: 1 }}>{name}</div>
-          {niches && <div style={{ fontSize: 36, color: "#6B655A", marginTop: 20 }}>{niches}</div>}
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {reach > 0 && <div style={{ fontSize: 64, fontWeight: 700 }}>{compact.format(reach)}</div>}
-            {reach > 0 && <div style={{ fontSize: 24, color: "#6B655A" }}>followers across platforms</div>}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30 }}>
-            <MarkImage size={44} />
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.cream, color: C.ink, position: "relative" }}>
+        {/* The band, as on the page. */}
+        <div style={{ display: "flex", height: 230, background: `linear-gradient(160deg, ${C.pink}, ${C.mari})`, padding: "36px 56px", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", fontSize: 24, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" }}>Media kit</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 30, fontWeight: 700, marginTop: -6 }}>
+            <MarkImage size={42} />
             {WORDMARK.join("")}
           </div>
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            left: 56,
+            top: 150,
+            width: 168,
+            height: 168,
+            borderRadius: 48,
+            background: C.ink,
+            border: `8px solid ${C.cream}`,
+            color: C.card,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 64,
+            fontWeight: 700,
+            transform: "rotate(-4deg)",
+          }}
+        >
+          {initials(name)}
+        </div>
+        <div style={{ display: "flex", flex: 1, alignItems: "flex-end", justifyContent: "space-between", padding: "0 56px 56px", gap: 48 }}>
+          <div style={{ display: "flex", flexDirection: "column", maxWidth: 760 }}>
+            <div style={{ fontSize: 96, fontWeight: 700, letterSpacing: -3, lineHeight: 1 }}>{name}</div>
+            {niches && <div style={{ fontSize: 32, color: C.muted, marginTop: 18 }}>{niches}</div>}
+          </div>
+          {reach > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+              <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -2, color: C.pinkInk, lineHeight: 1 }}>{compact.format(reach)}</div>
+              <div style={{ fontSize: 24, color: C.muted, marginTop: 8 }}>followers across platforms</div>
+            </div>
+          )}
         </div>
       </div>
     ),

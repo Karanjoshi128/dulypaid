@@ -46,7 +46,7 @@ export function LoginForm({
 
   if (mode === "unconfigured") {
     return (
-      <div className="bg-muted/50 rounded-xl border px-4 py-3 text-sm leading-relaxed">
+      <div className="bg-card rounded-[18px] border-[1.5px] px-4 py-3 text-sm leading-relaxed">
         Sign-in isn&apos;t configured on this deployment yet. Add the Supabase
         keys from <span className="font-mono">SETUP.md</span> and redeploy.
       </div>
@@ -65,10 +65,10 @@ export function LoginForm({
           });
         }}
       >
-        <div className="bg-due/10 text-due-ink flex items-start gap-3 rounded-xl px-4 py-3 text-sm">
+        <div className="bg-due/15 text-due-ink flex items-start gap-3 rounded-[18px] px-4 py-3 text-sm">
           <TerminalSquare className="mt-0.5 size-4 shrink-0" />
           <p>
-            <span className="font-medium">Local development.</span> Supabase
+            <span className="font-bold">Local development.</span> Supabase
             isn&apos;t configured, so any email signs in. This never runs in
             production.
           </p>
@@ -85,10 +85,10 @@ export function LoginForm({
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-12 text-base md:text-base"
+            className="h-12 rounded-[14px] text-base md:text-base"
           />
         </div>
-        <Button type="submit" size="xl" disabled={pending} className="w-full">
+        <Button type="submit" variant="brand" size="xl" disabled={pending} className="shadow-pop pop-press w-full border-2 dark:border-foreground/90">
           {pending ? <Loader2 className="animate-spin" /> : null}
           Continue
         </Button>
@@ -165,13 +165,13 @@ export function LoginForm({
             verify();
           }}
         >
-          <div className="bg-muted/50 flex items-start gap-3 rounded-xl border px-4 py-3">
-            <Mail className="text-brand mt-0.5 size-4 shrink-0" />
+          <div className="bg-card flex items-start gap-3 rounded-[18px] border-[1.5px] px-4 py-3">
+            <Mail className="text-brand-ink mt-0.5 size-4 shrink-0" />
             <p className="text-sm leading-relaxed">
-              <span className="font-medium">Check your inbox.</span>{" "}
+              <span className="font-bold">Check your inbox.</span>{" "}
               <span className="text-muted-foreground">
                 We sent a sign-in code to{" "}
-                <span className="text-foreground font-medium break-all">{email}</span>.
+                <span className="text-foreground font-semibold break-all">{email}</span>.
               </span>
             </p>
           </div>
@@ -192,7 +192,7 @@ export function LoginForm({
               className="h-14 text-center font-mono text-2xl tracking-[0.45em] md:text-2xl"
             />
           </div>
-          <Button type="submit" size="xl" disabled={loading || code.length < 6} className="w-full">
+          <Button type="submit" variant="brand" size="xl" disabled={loading || code.length < 6} className="shadow-pop pop-press w-full border-2 dark:border-foreground/90">
             {loading ? <Loader2 className="animate-spin" /> : null}
             {loading ? "Signing in…" : "Verify and sign in"}
           </Button>
@@ -204,7 +204,7 @@ export function LoginForm({
                 setStep("email");
                 setCode("");
               }}
-              className="hover:text-foreground inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="hover:text-foreground inline-flex items-center gap-1.5 font-semibold transition-colors disabled:opacity-50"
             >
               <ArrowLeft className="size-3.5" /> Different email
             </button>
@@ -212,7 +212,7 @@ export function LoginForm({
               type="button"
               disabled={loading || cooldown > 0}
               onClick={() => sendCode(true)}
-              className="hover:text-foreground font-mono text-xs tabular-nums transition-colors disabled:opacity-60"
+              className="hover:text-foreground text-xs font-semibold tabular-nums transition-colors disabled:opacity-60"
             >
               {cooldown > 0 ? `Resend in 0:${String(cooldown).padStart(2, "0")}` : "Resend code"}
             </button>
@@ -229,10 +229,10 @@ export function LoginForm({
         >
           {google && (
             <>
-              <Button type="button" variant="outline" size="xl" className="w-full" onClick={withGoogle}>
+              <Button type="button" variant="outline" size="xl" className="w-full border-2" onClick={withGoogle}>
                 <GoogleIcon /> Continue with Google
               </Button>
-              <div className="text-muted-foreground flex items-center gap-3 text-xs">
+              <div className="text-muted-foreground flex items-center gap-3 text-xs font-semibold">
                 <span className="bg-border h-px flex-1" />
                 or with email
                 <span className="bg-border h-px flex-1" />
@@ -258,10 +258,10 @@ export function LoginForm({
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 text-base md:text-base"
+                className="h-12 rounded-[14px] text-base md:text-base"
               />
             </div>
-            <Button type="submit" size="xl" disabled={loading} className="group w-full">
+            <Button type="submit" variant="brand" size="xl" disabled={loading} className="group shadow-pop pop-press w-full border-2 dark:border-foreground/90">
               {loading ? <Loader2 className="animate-spin" /> : null}
               {loading ? "Sending…" : "Email me a sign-in code"}
               {!loading && <ArrowRight className="transition-transform group-hover:translate-x-0.5" />}

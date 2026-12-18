@@ -3,7 +3,7 @@ import { SettingsNav } from "./settings-nav";
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <PageHeader
         eyebrow="Settings"
         title={

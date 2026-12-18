@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Archive, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, MoneyInput, NativeSelect } from "@/components/form";
 import { PlatformIcon } from "@/components/platform-icons";
+import { BrandMonogram, StatusPill } from "@/components/bits";
+import { KitBand, KitStats, kitChip, kitLine, type KitSocial } from "@/app/c/[handle]/kit-parts";
 import { PLATFORM_LABEL, PLATFORMS, type PlatformId } from "@/lib/labels";
 import { formatINR } from "@/lib/money";
 import { archiveInquiry, deleteRate, deleteSocial, saveProfile, saveRate, saveSocial, setBrandOnKit } from "./actions";
@@ -20,6 +22,77 @@ const splitList = (s: string) =>
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean);
+
+// ------------------------------------------------------------ live preview
+
+/** What the preview needs from the profile form, as typed (lists still comma separated). */
+export interface KitDraft {
+  publicEnabled: boolean;
+  handle: string;
+  name: string;
+  niches: string;
+  languages: string;
+  location: string;
+  avatarUrl: string;
+}
+
+const DraftContext = createContext<{ draft: KitDraft; setDraft: (d: KitDraft) => void } | null>(null);
+
+/** Shares the profile form's unsaved values with the preview card beside it. */
+export function KitDraftProvider({ initial, children }: { initial: KitDraft; children: React.ReactNode }) {
+  const [draft, setDraft] = useState(initial);
+  return <DraftContext.Provider value={{ draft, setDraft }}>{children}</DraftContext.Provider>;
+}
+
+/** The public page's band, name line and stats, updating as the creator types. */
+export function KitPreview({ base, socials, path }: { base: string; socials: KitSocial[]; path: string }) {
+  const ctx = useContext(DraftContext);
+  if (!ctx) return null;
+  const d = ctx.draft;
+  const handle = d.handle || "your-handle";
+  const line = kitLine(splitList(d.niches), d.location, splitList(d.languages));
+  return (
+    <section aria-labelledby="kit-preview" className="bg-card min-w-0 rounded-[22px] border-[1.5px]">
+      <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6">
+        <div className="min-w-0">
+          <h2 id="kit-preview" className="font-display text-lg leading-snug font-semibold tracking-[-0.015em]">
+            What brands see
+          </h2>
+          <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">Updates as you type. Save to publish.</p>
+        </div>
+        {d.publicEnabled ? (
+          <StatusPill tone="paid" live>
+            Live
+          </StatusPill>
+        ) : (
+          <StatusPill tone="muted">Off</StatusPill>
+        )}
+      </div>
+      <div className="px-5 pt-4 sm:px-6">
+        <div aria-hidden className="bg-card overflow-hidden rounded-[18px] border-[1.5px]">
+          <KitBand compact name={d.name || "Your name"} avatarUrl={d.avatarUrl || null} chip={kitChip(base, handle)} className="rounded-t-[16.5px]" />
+          <div className="px-4 pt-10 pb-4">
+            <div className="font-display truncate text-[1.375rem] leading-tight font-semibold tracking-[-0.02em]">{d.name || "Your name"}</div>
+            {line && <div className="text-muted-foreground mt-0.5 line-clamp-2 text-xs font-semibold">{line}</div>}
+            {socials.length > 0 ? (
+              <KitStats compact socials={socials} className="mt-3" />
+            ) : (
+              <div className="text-muted-foreground bg-background mt-3 rounded-[14px] px-3 py-2.5 text-xs">Add a profile below to show your numbers.</div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 pt-3 pb-5 text-xs sm:px-6">
+        <span className="text-muted-foreground">Rates, brands and the inquiry form follow below it.</span>
+        <a href={path} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-bold underline underline-offset-2">
+          See it all <ExternalLink aria-hidden className="size-3" />
+        </a>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ profile
 
 export function ProfileForm({
   initial,
@@ -37,9 +110,14 @@ export function ProfileForm({
   };
 }) {
   const router = useRouter();
+  const preview = useContext(DraftContext);
   const [v, setV] = useState({ ...initial, niches: initial.niches.join(", "), languages: initial.languages.join(", ") });
   const [pending, start] = useTransition();
-  const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((s) => ({ ...s, [k]: val }));
+  const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => {
+    const next = { ...v, [k]: val };
+    setV(next);
+    preview?.setDraft(next);
+  };
   return (
     <form
       className="space-y-5"
@@ -63,9 +141,9 @@ export function ProfileForm({
         });
       }}
     >
-      <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
+      <div className="bg-background flex items-center justify-between gap-4 rounded-[16px] p-4">
         <div>
-          <div className="text-sm font-medium">Public page</div>
+          <div className="text-sm font-bold">Public page</div>
           <p className="text-muted-foreground text-xs">Anyone with the link can see your kit and send an inquiry. Your money data is never shown.</p>
         </div>
         <Switch checked={v.publicEnabled} onCheckedChange={(c) => set("publicEnabled", c)} aria-label="Public page on" />
@@ -220,13 +298,15 @@ export function SocialsEditor({
   const [editing, setEditing] = useState<SocialValues | null>(null);
   return (
     <div className="space-y-3">
-      <ul className="divide-y rounded-xl border">
+      <ul className="divide-y-[1.5px] rounded-[16px] border-[1.5px]">
         {items.map((s) => (
           <li key={s.id} className="flex items-center gap-3 px-4 py-3">
-            <PlatformIcon platform={s.platform} brand className="size-4" />
+            <span className="bg-background grid size-9 shrink-0 place-items-center rounded-[11px]">
+              <PlatformIcon platform={s.platform} brand className="size-4" />
+            </span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">@{s.handle}</div>
-              <div className="text-muted-foreground truncate font-mono text-xs tabular-nums">
+              <div className="truncate text-sm font-bold">@{s.handle}</div>
+              <div className="text-muted-foreground text-xs tabular-nums">
                 {s.followers != null ? `${s.followers.toLocaleString("en-IN")} followers` : "no follower count"}
                 {s.avgViews != null ? ` · ${s.avgViews.toLocaleString("en-IN")} avg views` : ""}
                 {s.engagementBps != null ? ` · ${(s.engagementBps / 100).toFixed(1)}% ER` : ""}
@@ -353,15 +433,28 @@ export function RateCardEditor({ items }: { items: { id: string; title: string; 
   const [editing, setEditing] = useState<RateValues | null>(null);
   return (
     <div className="space-y-3">
-      <ul className="divide-y rounded-xl border">
+      <ul className="divide-y-[1.5px] divide-dashed rounded-[16px] border-[1.5px]">
         {items.map((r) => (
           <li key={r.id} className="flex items-center gap-3 px-4 py-3">
-            {r.platform ? <PlatformIcon platform={r.platform} className="text-muted-foreground size-4" /> : <span className="size-4" />}
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{r.title}</div>
-              {r.note && <div className="text-muted-foreground truncate text-xs">{r.note}</div>}
+            {/* Phones: the amount drops under the title so neither gets squeezed. */}
+            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+              <div className="min-w-0 sm:flex-1">
+                <div className="flex min-w-0 items-start gap-1.5 text-sm font-bold">
+                  {r.platform && <PlatformIcon platform={r.platform} className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />}
+                  <span className="min-w-0 break-words">{r.title}</span>
+                </div>
+                {r.note && <div className="text-muted-foreground text-xs break-words">{r.note}</div>}
+              </div>
+              <span
+                className={
+                  r.price > 0
+                    ? "figure-display mt-1 block text-[0.9375rem] sm:mt-0 sm:shrink-0"
+                    : "figure-display text-muted-foreground mt-1 block text-[0.9375rem] sm:mt-0 sm:shrink-0"
+                }
+              >
+                {r.price > 0 ? `from ${formatINR(r.price)}` : "On request"}
+              </span>
             </div>
-            <span className="figure text-sm">{r.price > 0 ? `from ${formatINR(r.price)}` : "On request"}</span>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -387,8 +480,9 @@ export function BrandToggle({ brandId, name, checked }: { brandId: string; name:
   const [on, setOn] = useState(checked);
   const [pending, start] = useTransition();
   return (
-    <label className="flex items-center justify-between gap-3 py-2 text-sm">
-      <span className="truncate">{name}</span>
+    <label className="flex items-center gap-3 py-2.5 text-sm">
+      <BrandMonogram name={name} className="size-8 rounded-[10px] text-[0.625rem]" />
+      <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
       <Switch
         checked={on}
         disabled={pending}

@@ -61,7 +61,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
   const next = open.find((d) => d.dueOn >= today);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         eyebrow={<>Tax & GST · FY {fy}</>}
         title={

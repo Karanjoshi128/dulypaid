@@ -2,11 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { DeliverablePill } from "@/components/bits";
 import { PlatformIcon } from "@/components/platform-icons";
 import { DateInput, Field, NativeSelect } from "@/components/form";
@@ -25,6 +32,7 @@ import {
 } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { addDeliverable, deleteDeliverable, updateDeliverable } from "../actions";
+import { Panel } from "./deal-parts";
 
 export interface DeliverableView {
   id: string;
@@ -66,6 +74,7 @@ export function DeliverablesPanel({
   defaultPlatform,
   defaultGoLive,
   today,
+  tint,
 }: {
   dealId: string;
   items: DeliverableView[];
@@ -73,6 +82,8 @@ export function DeliverablesPanel({
   defaultPlatform: PlatformId;
   defaultGoLive: string | null;
   today: string;
+  /** Brand tint class (`tint-N`) for the thumbnail tiles. */
+  tint: string;
 }) {
   const [editing, setEditing] = useState<Draft | null>(null);
   const [pending, start] = useTransition();
@@ -85,18 +96,15 @@ export function DeliverablesPanel({
     });
   }
 
+  const liveCount = items.filter((i) => i.status === "LIVE").length;
+
   return (
-    <section className="bg-card rounded-2xl border">
-      <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-6">
-        <div>
-          <h2 className="text-[0.9375rem] font-semibold tracking-tight">Deliverables</h2>
-          <p className="text-muted-foreground text-xs">
-            {items.length === 0
-              ? "What you owe the brand."
-              : `${items.filter((i) => i.status === "LIVE").length} of ${items.length} live`}
-          </p>
-        </div>
-        {canWrite && (
+    <Panel
+      id="made"
+      title="What you made"
+      description={items.length === 0 ? "What you owe the brand." : `${liveCount} of ${items.length} live`}
+      action={
+        canWrite && (
           <Button
             variant="outline"
             size="sm"
@@ -104,65 +112,88 @@ export function DeliverablesPanel({
           >
             <Plus /> Add
           </Button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {items.length === 0 ? (
-        <p className="text-muted-foreground px-5 py-8 text-sm sm:px-6">
+        <p className="text-muted-foreground mt-4 text-sm leading-relaxed">
           No deliverables yet. Add each Reel, Story or video so draft dates and go-lives get reminders.
         </p>
       ) : (
-        <ul className="mt-3 divide-y border-t">
+        <ul className={cn("@container mt-4 space-y-2.5", tint)}>
           {items.map((d) => {
             const late = d.draftDueOn && d.draftDueOn < today && ["NOT_STARTED", "DRAFTING", "CHANGES"].includes(d.status);
+            const label = deliverableLabel(d);
             return (
-              <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:px-6">
-                <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-lg">
-                  <PlatformIcon platform={d.platform} brand className="size-4" />
+              <li key={d.id} className="bg-muted/70 flex items-center gap-3.5 rounded-2xl p-3">
+                <span
+                  aria-hidden
+                  className="grid h-[4.5rem] w-14 shrink-0 place-items-center rounded-xl bg-linear-160 from-(--tint-bg) to-[color-mix(in_oklch,var(--tint-bg),var(--tint-fg)_24%)] text-(--tint-fg)"
+                >
+                  <PlatformIcon platform={d.platform} className="size-5" />
                 </span>
-                <div className="min-w-0 flex-1 basis-44">
-                  <div className="truncate text-sm font-medium">{deliverableLabel(d)}</div>
-                  <div className="text-muted-foreground flex flex-wrap gap-x-3 text-xs">
-                    {d.draftDueOn && (
-                      <span className={cn(late && "text-late-ink")}>Draft {formatDayShort(d.draftDueOn)}</span>
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="min-w-0 flex-1 basis-40">
+                    <div className="truncate text-sm font-bold">{label}</div>
+                    <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-medium">
+                      <span>{PLATFORM_LABEL[d.platform]}</span>
+                      {d.draftDueOn && (
+                        <span className={cn(late && "text-late-ink font-semibold")}>
+                          Draft {formatDayShort(d.draftDueOn)}
+                          {late && " · late"}
+                        </span>
+                      )}
+                      {d.wentLiveOn ? (
+                        <span>Live {formatDayShort(d.wentLiveOn)}</span>
+                      ) : (
+                        d.goLiveOn && <span>Goes live {formatDayShort(d.goLiveOn)}</span>
+                      )}
+                      {d.liveUrl && (
+                        <a
+                          href={d.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-foreground inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                        >
+                          View post <ExternalLink className="size-3" />
+                          <span className="sr-only">: {label} (opens in a new tab)</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <div className="ml-auto flex items-center gap-1">
+                    {canWrite ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          disabled={pending}
+                          className="focus-visible:ring-ring/45 hover:bg-foreground/5 inline-flex items-center gap-0.5 rounded-full p-0.5 outline-none focus-visible:ring-3 disabled:opacity-60"
+                        >
+                          <span className="sr-only">Status of {label}: </span>
+                          <DeliverablePill status={d.status} />
+                          <ChevronDown aria-hidden className="text-muted-foreground size-3.5" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuRadioGroup
+                            value={d.status}
+                            onValueChange={(s) => s !== d.status && setStatus(d.id, s as DeliverableStatusId)}
+                          >
+                            {DELIVERABLE_STATUSES.map((s) => (
+                              <DropdownMenuRadioItem key={s} value={s}>
+                                {DELIVERABLE_STATUS_LABEL[s]}
+                              </DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : (
+                      <DeliverablePill status={d.status} />
                     )}
-                    {d.goLiveOn && <span>Live {formatDayShort(d.goLiveOn)}</span>}
-                    {d.wentLiveOn && <span>Went live {formatDayShort(d.wentLiveOn)}</span>}
-                    {d.liveUrl && (
-                      <a
-                        href={d.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-foreground inline-flex items-center gap-1 underline-offset-2 hover:underline"
-                      >
-                        View post <ExternalLink className="size-3" />
-                      </a>
+                    {canWrite && (
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${label}`} onClick={() => setEditing(d)}>
+                        <Pencil />
+                      </Button>
                     )}
                   </div>
-                </div>
-                <div className="ml-auto flex items-center gap-1.5">
-                  {canWrite ? (
-                    <NativeSelect
-                      aria-label="Status"
-                      value={d.status}
-                      disabled={pending}
-                      onChange={(e) => setStatus(d.id, e.target.value as DeliverableStatusId)}
-                      className="w-[9.5rem]"
-                    >
-                      {DELIVERABLE_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {DELIVERABLE_STATUS_LABEL[s]}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  ) : (
-                    <DeliverablePill status={d.status} />
-                  )}
-                  {canWrite && (
-                    <Button variant="ghost" size="icon-sm" aria-label="Edit deliverable" onClick={() => setEditing(d)}>
-                      <Pencil />
-                    </Button>
-                  )}
                 </div>
               </li>
             );
@@ -175,7 +206,7 @@ export function DeliverablesPanel({
         draft={editing}
         onClose={() => setEditing(null)}
       />
-    </section>
+    </Panel>
   );
 }
 

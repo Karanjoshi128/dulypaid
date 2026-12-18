@@ -7,14 +7,14 @@ import type { DealRow } from "@/lib/server/deals";
 import { cn } from "@/lib/utils";
 
 /**
- * The reel's deals ledger: a table when there's room, stacked cards otherwise.
- * Sized by the list's own width: beside the sidebar a tablet has ~600px.
+ * The deals list: a table when there's room, stacked cards otherwise.
+ * Sized by the list's own width; the Invoiced column joins when there's space for it.
  */
 export function DealsTable({ rows }: { rows: DealRow[] }) {
   return (
     <div className="@container">
-      <div className="bg-card hidden overflow-x-auto rounded-2xl border @min-[56rem]:block">
-        <table className="w-full min-w-[56rem] text-sm">
+      <div className="bg-card hidden overflow-x-auto rounded-[22px] border-[1.5px] @min-[56rem]:block">
+        <table className="w-full min-w-[54rem] text-sm">
           <thead>
             <tr className="border-b">
               {[
@@ -22,12 +22,12 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
                 ["Stage", "text-left"],
                 ["Locked", "text-right"],
                 ["Net receivable", "text-right"],
-                ["Invoiced", "text-left"],
+                ["Invoiced", "text-left hidden @min-[70rem]:table-cell"],
                 ["Payment due", "text-left"],
                 ["Received", "text-right"],
                 ["Outstanding", "text-right pr-5"],
               ].map(([h, cls]) => (
-                <th key={h} className={cn("label-caps h-10 px-3 font-medium whitespace-nowrap", cls)}>
+                <th key={h} className={cn("label-caps h-11 px-2.5 whitespace-nowrap", cls)}>
                   {h}
                 </th>
               ))}
@@ -39,15 +39,15 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
                 key={r.id}
                 className={cn(
                   "group hover:bg-accent/50 relative border-b transition-colors last:border-0",
-                  r.payStatus === "OVERDUE" && "bg-late/[0.035]",
+                  r.payStatus === "OVERDUE" && "bg-late/[0.05] dark:bg-late/[0.08]",
                 )}
               >
-                <td className="py-3 pr-3 pl-5">
+                <td className="py-3 pr-2.5 pl-5">
                   <Link href={`/deals/${r.id}`} className="flex items-center gap-3 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring/40">
                     <BrandMonogram name={r.brand.name} className="size-8 rounded-lg text-[0.625rem]" />
                     <span className="min-w-0">
-                      <span className="block max-w-[16rem] truncate font-medium">{r.brand.name}</span>
-                      <span className="text-muted-foreground flex max-w-[16rem] items-center gap-1.5 truncate text-xs">
+                      <span className="block max-w-[14rem] truncate font-bold">{r.brand.name}</span>
+                      <span className="text-muted-foreground flex max-w-[14rem] items-center gap-1.5 truncate text-xs font-medium">
                         {r.platforms.slice(0, 3).map((p) => (
                           <PlatformIcon key={p} platform={p} className="size-3 shrink-0" />
                         ))}
@@ -56,24 +56,24 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
                     </span>
                   </Link>
                 </td>
-                <td className="px-3">
+                <td className="px-2.5">
                   <StagePill stage={r.stage} />
                 </td>
-                <td className="px-3 text-right">
+                <td className="px-2.5 text-right">
                   <Money paise={r.amount} />
                   {r.isBarter && <div className="text-muted-foreground text-[0.6875rem]">barter</div>}
                 </td>
-                <td className="px-3 text-right">
-                  <Money paise={r.breakdown.netReceivable} className="font-medium" />
+                <td className="px-2.5 text-right">
+                  <Money paise={r.breakdown.netReceivable} className="font-bold" />
                 </td>
-                <td className="px-3">
+                <td className="hidden px-2.5 @min-[70rem]:table-cell">
                   {r.invoiceOn ? (
                     <span className="figure text-xs">{formatDay(r.invoiceOn)}</span>
                   ) : (
                     <span className="text-muted-foreground text-xs">Not yet</span>
                   )}
                 </td>
-                <td className="px-3">
+                <td className="px-2.5">
                   {r.dueOn ? (
                     <div className="flex flex-col items-start gap-0.5">
                       <span
@@ -89,7 +89,9 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
                         )}
                       >
                         {formatDay(r.dueOn)}
-                        <span className="bg-foreground/[0.06] rounded px-1 text-[0.625rem]">+{r.termsDays}d</span>
+                        <span className={cn("rounded px-1 text-[0.625rem]", r.payStatus === "OVERDUE" ? "bg-card/85" : "bg-foreground/[0.06]")}>
+                          +{r.termsDays}d
+                        </span>
                       </span>
                       <span className={cn("text-[0.6875rem]", r.payStatus === "OVERDUE" ? "text-late-ink" : "text-muted-foreground")}>
                         {r.payStatus === "OVERDUE"
@@ -105,12 +107,12 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
                     <span className="text-muted-foreground text-xs">-</span>
                   )}
                 </td>
-                <td className="px-3 text-right">
+                <td className="px-2.5 text-right">
                   {r.received > 0 ? <Money paise={r.received} tone="pos" /> : <span className="text-muted-foreground">-</span>}
                 </td>
-                <td className="py-3 pr-5 pl-3 text-right">
+                <td className="py-3 pr-5 pl-2.5 text-right">
                   {r.outstanding > 0 ? (
-                    <Money paise={r.outstanding} className={cn(r.payStatus === "OVERDUE" && "text-late-ink font-medium")} />
+                    <Money paise={r.outstanding} className={cn(r.payStatus === "OVERDUE" && "text-late-ink font-bold")} />
                   ) : r.invoiced > 0 ? (
                     <PayStatusPill status="PAID" />
                   ) : (
@@ -129,8 +131,8 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
             <Link
               href={`/deals/${r.id}`}
               className={cn(
-                "bg-card block rounded-2xl border p-4 transition-colors active:bg-accent/60",
-                r.payStatus === "OVERDUE" && "border-late/30",
+                "bg-card block rounded-[22px] border-[1.5px] p-4 transition-colors active:bg-accent/60",
+                r.payStatus === "OVERDUE" && "border-late/45 bg-late/[0.04] dark:bg-late/[0.07]",
               )}
             >
               <div className="flex items-start gap-3">
@@ -138,16 +140,16 @@ export function DealsTable({ rows }: { rows: DealRow[] }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{r.brand.name}</div>
-                      <div className="text-muted-foreground truncate text-xs">{r.title}</div>
+                      <div className="truncate font-bold">{r.brand.name}</div>
+                      <div className="text-muted-foreground truncate text-xs font-medium">{r.title}</div>
                     </div>
-                    <Money paise={r.amount} className="text-sm" />
+                    <span className="figure-display shrink-0 text-lg leading-tight">{formatMoney(r.amount)}</span>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <PayStatusPill status={r.payStatus} daysLate={r.daysLate} />
                     <StagePill stage={r.stage} />
                   </div>
-                  <dl className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                  <dl className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-3 gap-y-1 border-t-[1.5px] border-dashed pt-3 text-xs font-medium">
                     <dt>Net receivable</dt>
                     <dd className="figure text-foreground text-right">{formatMoney(r.breakdown.netReceivable)}</dd>
                     {r.dueOn && (

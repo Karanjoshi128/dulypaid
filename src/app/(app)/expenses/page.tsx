@@ -49,7 +49,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const maxCat = Math.max(1, ...byCat.map(([, v]) => v));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         eyebrow={<>Expenses · FY {fy}</>}
         title={

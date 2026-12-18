@@ -38,7 +38,7 @@ function useModKey() {
 const itemClass =
   "flex h-10 cursor-default items-center gap-3 rounded-lg px-3 text-sm text-foreground/85 outline-none select-none data-[selected=true]:bg-accent data-[selected=true]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 const groupClass =
-  "px-1 pb-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[0.6875rem] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:uppercase";
+  "px-1 pb-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:text-[0.6875rem] [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:uppercase";
 
 const HIT_ICON = { deal: Handshake, brand: Building2, invoice: FileText } as const;
 
@@ -93,7 +93,7 @@ export function CommandMenu({ canWrite }: { canWrite: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-muted-foreground hover:text-foreground bg-card hidden h-8 w-56 items-center gap-2 rounded-lg px-2.5 text-[0.8125rem] shadow-[0_0_0_1px_var(--border),0_1px_1px_0_rgb(0_0_0/0.03)] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:flex"
+        className="text-muted-foreground hover:text-foreground bg-card hidden h-10 w-52 items-center gap-2 rounded-[12px] border-[1.5px] px-3 text-[0.8125rem] font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/45 min-[1600px]:flex"
       >
         <Search className="size-3.5" />
         <span className="flex-1 text-left">Search or jump to…</span>
@@ -103,7 +103,7 @@ export function CommandMenu({ canWrite }: { canWrite: boolean }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search"
-        className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-9 place-items-center rounded-lg lg:hidden"
+        className="border-foreground/80 bg-card hover:bg-accent grid size-10 shrink-0 place-items-center rounded-[12px] border-[1.5px] outline-none focus-visible:ring-3 focus-visible:ring-ring/45 min-[1600px]:hidden"
       >
         <Search className="size-[1.05rem]" />
       </button>

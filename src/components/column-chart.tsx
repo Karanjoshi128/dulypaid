@@ -64,7 +64,7 @@ export function ColumnChart({
       )}
       <div className="flex gap-2">
         {/* y ticks */}
-        <div className="text-muted-foreground relative w-10 shrink-0 font-mono text-[0.625rem]" style={{ height }}>
+        <div className="text-muted-foreground relative w-10 shrink-0 font-semibold tabular-nums text-[0.625rem]" style={{ height }}>
           {ticks.map((t, i) => (
             <span key={i} className="absolute right-0 -translate-y-1/2" style={{ top: `${(i / (ticks.length - 1)) * 100}%` }}>
               {t === 0 ? "0" : formatINRCompact(t).replace("₹", "")}
@@ -145,7 +145,7 @@ export function ColumnChart({
               <span key={c.key} className="relative h-3.5 flex-1">
                 <span
                   className={cn(
-                    "text-muted-foreground absolute top-0 font-mono text-[0.625rem] whitespace-nowrap",
+                    "text-muted-foreground absolute top-0 font-semibold tabular-nums text-[0.625rem] whitespace-nowrap",
                     i === 0 ? "left-0" : i === columns.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
                     thinLabels && i % 2 === 1 && "max-sm:invisible",
                     c.tone === "late" && "text-late-ink",

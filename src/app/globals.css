@@ -3,12 +3,9 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-/* The sidebar shell needs width AND height: a landscape phone is 768px+ wide
-   but only ~400px tall, so it keeps the phone layout. */
-@custom-variant shell (@media (min-width: 48rem) and (min-height: 30rem));
-@custom-variant shell-xl (@media (min-width: 80rem) and (min-height: 30rem));
-/* Tall enough for the sidebar to show its next-payment card under the nav. */
-@custom-variant tall (@media (min-height: 54rem));
+/* The desktop shell (top pill nav, no tab bar) needs width AND height: a
+   landscape phone is 844px+ wide but only ~400px tall, so it keeps the tab bar. */
+@custom-variant desk (@media (min-width: 64rem) and (min-height: 30rem));
 
 @theme inline {
   --color-background: var(--background);
@@ -17,8 +14,9 @@
   --color-paper: var(--paper);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-newsreader);
-  --font-heading: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-serif: var(--font-display);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -64,6 +62,11 @@
   --color-tax: var(--tax);
   --color-tax-ink: var(--tax-ink);
   --color-chart-ink: var(--chart-ink);
+  --color-mari: var(--mari);
+  --color-lilac: var(--lilac);
+  --color-teal: var(--teal);
+  --color-whatsapp: var(--whatsapp);
+  --color-pop: var(--pop);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -75,6 +78,8 @@
 
   --animate-tally: tally 2.4s ease-in-out infinite;
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --shadow-pop: 4px 4px 0 0 var(--pop);
+  --shadow-pop-sm: 3px 3px 0 0 var(--pop);
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
 
   @keyframes tally {
@@ -107,122 +112,136 @@
 }
 
 /*
- * Dulypaid design system, "the ledger": a modern bahi-khata (an Indian account book).
- * Light: warm ledger paper and ink. Vermilion is the brand; red ink is kept
- * for money at risk (deductions, overdue). Dark: a night ledger in warm black.
+ * Dulypaid design system, "Studio": warm and creator-native. Cream paper and
+ * ink, hot pink for the one action that matters, marigold for money you keep.
+ * Text on pink or marigold is always ink (white on pink is 3.1:1). Every *-ink
+ * and muted text token passes 4.5:1 on background, card, canvas and muted.
+ * Dark is "Studio at night": warm cocoa black, pastel accents.
  */
 :root {
-  --canvas: #ebe7dd;
-  --background: #f7f5f0;
-  --paper: #fbfaf6;
-  --foreground: #17140f;
-  --card: #fffefb;
-  --card-foreground: #17140f;
-  --popover: #fffefb;
-  --popover-foreground: #17140f;
-  --primary: #17140f;
-  --primary-foreground: #f7f5f0;
-  --brand: #d9472b;
-  --brand-ink: #b8361d;
-  --brand-foreground: #ffffff;
-  --secondary: #efebe2;
-  --secondary-foreground: #17140f;
-  --muted: #f0ede5;
-  --muted-foreground: #625c51;
-  --accent: #eeeae0;
-  --accent-foreground: #17140f;
-  --destructive: #b02718;
-  --border: #e2ddd1;
-  --input: #d6d0c2;
-  /* Focus is neutral ink: a vermilion ring read as the red error state. */
-  --ring: #5d574c;
+  --canvas: #f4e8d8;
+  --background: #fbf3e8;
+  --paper: #fff8ef;
+  --foreground: #25170e;
+  --card: #fffdf9;
+  --card-foreground: #25170e;
+  --popover: #fffdf9;
+  --popover-foreground: #25170e;
+  --primary: #25170e;
+  --primary-foreground: #fffdf9;
+  --brand: #ff4f8b;
+  --brand-ink: #c2185b;
+  --brand-foreground: #25170e;
+  --secondary: #f6ecdf;
+  --secondary-foreground: #25170e;
+  --muted: #f6ecdf;
+  --muted-foreground: #6f5f53;
+  --accent: #f3e6d6;
+  --accent-foreground: #25170e;
+  --destructive: #ad2b16;
+  --border: #ecdcc8;
+  --input: #d5bfa6;
+  /* Focus is neutral ink: a pink ring would read as a selection. */
+  --ring: #6f5f53;
 
-  --due: #e09a14;
-  --due-ink: #8a5800;
-  --paid: #1b9a5c;
-  --paid-ink: #0d6e3f;
-  --late: #d83a2a;
-  --late-ink: #b42a1c;
-  --sent: #3768d8;
-  --sent-ink: #2550b5;
-  --tax: #7b4fd1;
-  --tax-ink: #5d36b5;
+  --mari: #ffb21e;
+  --lilac: #b9a6ff;
+  --teal: #0fa39a;
+  --whatsapp: #25d366;
+  --pop: #25170e;
+
+  --due: #ffb21e;
+  --due-ink: #8a5a00;
+  --paid: #12a06a;
+  --paid-ink: #0b6e4b;
+  --late: #e0452a;
+  --late-ink: #ad2b16;
+  --sent: #6d5ce8;
+  --sent-ink: #4b3cc4;
+  --tax: #8b6cff;
+  --tax-ink: #5a3fc0;
 
   /* Validated with the dataviz palette checker against the card surface. */
-  --chart-ink: #3768d8;
-  --chart-1: #17140f;
-  --chart-2: #1b9a5c;
-  --chart-3: #e09a14;
-  --chart-4: #c9c1af;
-  --chart-5: #d9472b;
-  --radius: 0.7rem;
+  --chart-ink: #6d5ce8;
+  --chart-1: #25170e;
+  --chart-2: #12a06a;
+  --chart-3: #ffb21e;
+  --chart-4: #dccab4;
+  --chart-5: #ff4f8b;
+  --radius: 0.875rem;
   --sidebar: transparent;
-  --sidebar-foreground: #17140f;
-  --sidebar-primary: #17140f;
-  --sidebar-primary-foreground: #f7f5f0;
-  --sidebar-accent: #fffefb;
-  --sidebar-accent-foreground: #17140f;
-  --sidebar-border: #ddd7ca;
-  --sidebar-ring: #5d574c;
+  --sidebar-foreground: #25170e;
+  --sidebar-primary: #25170e;
+  --sidebar-primary-foreground: #fffdf9;
+  --sidebar-accent: #fffdf9;
+  --sidebar-accent-foreground: #25170e;
+  --sidebar-border: #ecdcc8;
+  --sidebar-ring: #6f5f53;
 
-  --rule: oklch(0.35 0.03 70 / 0.09);
-  --margin-rule: color-mix(in oklch, var(--brand) 55%, transparent);
-  --grain-opacity: 0.3;
+  --rule: oklch(0.4 0.04 60 / 0.1);
+  --margin-rule: transparent;
+  --grain-opacity: 0;
 }
 
 .dark {
-  --canvas: #0b0a08;
-  --background: #12110e;
-  --paper: #161411;
-  --foreground: #efebe3;
-  --card: #181613;
-  --card-foreground: #efebe3;
-  --popover: #1c1a16;
-  --popover-foreground: #efebe3;
-  --primary: #efebe3;
-  --primary-foreground: #14120f;
-  --brand: #f0603f;
-  --brand-ink: #ff8a6b;
-  --brand-foreground: #14120f;
-  --secondary: #221f1a;
-  --secondary-foreground: #efebe3;
-  --muted: #1d1b17;
-  --muted-foreground: #9a9386;
-  --accent: #221f1b;
-  --accent-foreground: #efebe3;
-  --destructive: #f8806d;
-  --border: oklch(1 0 0 / 8.5%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: #b9b1a3;
+  --canvas: #120c08;
+  --background: #18110c;
+  --paper: #1d150f;
+  --foreground: #fbefe2;
+  --card: #221912;
+  --card-foreground: #fbefe2;
+  --popover: #281d15;
+  --popover-foreground: #fbefe2;
+  --primary: #fbefe2;
+  --primary-foreground: #1a120c;
+  --brand: #ff5c95;
+  --brand-ink: #ff8db5;
+  --brand-foreground: #1a0f0a;
+  --secondary: #2a1f17;
+  --secondary-foreground: #fbefe2;
+  --muted: #2a1f17;
+  --muted-foreground: #bba897;
+  --accent: #2e2219;
+  --accent-foreground: #fbefe2;
+  --destructive: #ff8a75;
+  --border: rgb(255 240 225 / 10%);
+  --input: rgb(255 240 225 / 20%);
+  --ring: #bba897;
 
-  --due: #f0aa2a;
-  --due-ink: #ffc766;
-  --paid: #28b56f;
-  --paid-ink: #63dd9c;
-  --late: #f05a47;
-  --late-ink: #ff8f80;
-  --sent: #5b86ee;
-  --sent-ink: #9db8ff;
-  --tax: #a184f0;
-  --tax-ink: #c4b0ff;
+  --mari: #ffbe3d;
+  --lilac: #9d88ff;
+  --teal: #2fc4b9;
+  --whatsapp: #2fd472;
+  --pop: #000000;
 
-  --chart-ink: #5b82e6;
-  --chart-1: #efebe3;
-  --chart-2: #28b56f;
-  --chart-3: #f0aa2a;
-  --chart-4: #4a443a;
-  --chart-5: #f0603f;
+  --due: #ffbe3d;
+  --due-ink: #ffcf70;
+  --paid: #2fc489;
+  --paid-ink: #6fe0b0;
+  --late: #ff6a50;
+  --late-ink: #ff9a87;
+  --sent: #8f80ff;
+  --sent-ink: #b7acff;
+  --tax: #a990ff;
+  --tax-ink: #cbb9ff;
+
+  --chart-ink: #8f80ff;
+  --chart-1: #fbefe2;
+  --chart-2: #2fc489;
+  --chart-3: #ffbe3d;
+  --chart-4: #4d3d30;
+  --chart-5: #ff5c95;
   --sidebar: transparent;
-  --sidebar-foreground: #efebe3;
-  --sidebar-primary: #efebe3;
-  --sidebar-primary-foreground: #14120f;
-  --sidebar-accent: #1c1a16;
-  --sidebar-accent-foreground: #efebe3;
-  --sidebar-border: oklch(1 0 0 / 7%);
-  --sidebar-ring: #b9b1a3;
+  --sidebar-foreground: #fbefe2;
+  --sidebar-primary: #fbefe2;
+  --sidebar-primary-foreground: #1a120c;
+  --sidebar-accent: #281d15;
+  --sidebar-accent-foreground: #fbefe2;
+  --sidebar-border: rgb(255 240 225 / 9%);
+  --sidebar-ring: #bba897;
 
-  --rule: oklch(1 0 0 / 0.05);
-  --grain-opacity: 0.45;
+  --rule: oklch(1 0 0 / 0.06);
+  --grain-opacity: 0;
 }
 
 @layer base {
@@ -231,7 +250,6 @@
   }
   html {
     @apply font-sans;
-    font-feature-settings: "ss01", "cv11";
     -webkit-tap-highlight-color: transparent;
   }
   body {
@@ -241,7 +259,7 @@
     background: color-mix(in oklch, var(--brand) 22%, transparent);
   }
   .lucide {
-    stroke-width: 1.75;
+    stroke-width: 2;
   }
   * {
     scrollbar-width: thin;
@@ -287,45 +305,113 @@
 }
 
 @layer components {
-  /* Small mono label: the ledger column heading. */
+  /* Small label: bold sans caps, the column heading of the studio. */
   .label-caps {
-    font-family: var(--font-geist-mono);
+    font-family: var(--font-sans);
     font-size: 0.6875rem;
     line-height: 1rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    font-weight: 700;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--muted-foreground);
   }
 
-  /* Editorial serif headline; an italic <em> inside it is the accent. */
-  .headline {
-    font-family: var(--font-newsreader);
-    font-weight: 420;
+  /* Fraunces display headline; an italic <em> inside it is the pink accent. */
+  .headline,
+  .display {
+    font-family: var(--font-display);
+    font-weight: 600;
     font-optical-sizing: auto;
-    letter-spacing: -0.02em;
-    line-height: 1.04;
+    letter-spacing: -0.025em;
+    line-height: 1.03;
     text-wrap: balance;
   }
   .headline em,
+  .display em,
   .serif-em {
-    font-family: var(--font-newsreader);
+    font-family: var(--font-display);
     font-style: italic;
-    font-weight: 400;
+    font-weight: 600;
+    color: var(--brand-ink);
+  }
+  .headline em.late,
+  .display em.late {
+    color: var(--late-ink);
   }
 
-  /* Money: mono, tabular, never wraps. */
+  /* Money in tables and lists: tabular sans, never wraps. */
   .figure {
-    font-family: var(--font-geist-mono);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
+    font-weight: 600;
     white-space: nowrap;
     letter-spacing: -0.01em;
   }
+  /* Money as a headline or on a card: Fraunces. */
+  .figure-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+  }
 
-  /* Ruled ledger paper. */
-  .bg-ruled {
-    background-image: linear-gradient(var(--rule) 1px, transparent 1px);
-    background-size: 100% 28px;
+  /* The hard ink offset shadow: for the one thing that matters on a screen. */
+  .pop {
+    border: 2px solid var(--foreground);
+    box-shadow: var(--shadow-pop);
+  }
+  .dark .pop {
+    border-color: color-mix(in oklch, var(--foreground) 88%, transparent);
+  }
+  .pop-sm {
+    border: 2px solid var(--foreground);
+    box-shadow: var(--shadow-pop-sm);
+  }
+  .dark .pop-sm {
+    border-color: color-mix(in oklch, var(--foreground) 88%, transparent);
+  }
+  .pop-press {
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out;
+  }
+  .pop-press:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 0 var(--pop);
+  }
+  .pop-press:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 0 var(--pop);
+  }
+
+  /* Pastel brand tiles. tint-0..7 are picked by name hash (see BrandMonogram). */
+  .tint-0 { --tint-bg: #ffd6e5; --tint-fg: #8a1a44; }
+  .tint-1 { --tint-bg: #e5e0ff; --tint-fg: #3a2c8f; }
+  .tint-2 { --tint-bg: #ffe7b8; --tint-fg: #7a4200; }
+  .tint-3 { --tint-bg: #cdeeea; --tint-fg: #0b5c56; }
+  .tint-4 { --tint-bg: #f3e2cf; --tint-fg: #6b3f1d; }
+  .tint-5 { --tint-bg: #e2efcf; --tint-fg: #3d5a1e; }
+  .tint-6 { --tint-bg: #d3ecfa; --tint-fg: #0b4a6f; }
+  .tint-7 { --tint-bg: #efe6dc; --tint-fg: #5b4636; }
+  .dark .tint-0 { --tint-bg: #4a1a2e; --tint-fg: #ffc2d8; }
+  .dark .tint-1 { --tint-bg: #2c2557; --tint-fg: #d6ceff; }
+  .dark .tint-2 { --tint-bg: #4a3212; --tint-fg: #ffd98f; }
+  .dark .tint-3 { --tint-bg: #133f3b; --tint-fg: #a9e8e0; }
+  .dark .tint-4 { --tint-bg: #43301f; --tint-fg: #f0d2b0; }
+  .dark .tint-5 { --tint-bg: #2c3a1a; --tint-fg: #cfe5ad; }
+  .dark .tint-6 { --tint-bg: #123a52; --tint-fg: #b5ddf5; }
+  .dark .tint-7 { --tint-bg: #3a2e25; --tint-fg: #e6d6c6; }
+  .tint-bg {
+    background-color: var(--tint-bg);
+    color: var(--tint-fg);
+  }
+
+  /* Soft dotted paper (the ruled ledger page is retired). */
+  .bg-ruled,
+  .bg-dots {
+    background-image: radial-gradient(var(--rule) 1.2px, transparent 1.2px);
+    background-size: 18px 18px;
   }
   .bg-grid {
     background-image:
@@ -333,46 +419,17 @@
       linear-gradient(90deg, var(--rule) 1px, transparent 1px);
     background-size: 28px 28px;
   }
-  .bg-dots {
-    background-image: radial-gradient(var(--rule) 1.2px, transparent 1.2px);
-    background-size: 16px 16px;
-  }
 
-  /* The red double margin rule of a ledger page, on the left edge. */
+  /* Retired ledger decorations, kept as no-ops so old markup stays valid. */
   .margin-rule {
     position: relative;
   }
-  .margin-rule::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 1.1rem;
-    width: 4px;
-    border-left: 1px solid var(--margin-rule);
-    border-right: 1px solid var(--margin-rule);
-    pointer-events: none;
-  }
-
-  /* Accounting double rule under a total. */
   .double-rule {
-    border-bottom: 3px double color-mix(in oklch, var(--foreground) 70%, transparent);
+    border-bottom: 2px solid color-mix(in oklch, var(--foreground) 80%, transparent);
   }
-
-  /* Film grain, purely decorative. */
   .grain {
     position: relative;
     isolation: isolate;
-  }
-  .grain::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    opacity: var(--grain-opacity);
-    mix-blend-mode: soft-light;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   /* Status dot; breathes when data-live. */
@@ -391,15 +448,15 @@
   /* A rubber stamp, for settled invoices. */
   .stamp {
     display: inline-block;
-    font-family: var(--font-geist-mono);
+    font-family: var(--font-display);
     font-weight: 700;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    border: 2px solid currentColor;
-    border-radius: 6px;
-    padding: 0.15rem 0.6rem;
+    border: 2.5px solid currentColor;
+    border-radius: 10px;
+    padding: 0.15rem 0.7rem;
     transform: rotate(-8deg);
-    opacity: 0.85;
+    opacity: 0.9;
     mix-blend-mode: multiply;
   }
   .dark .stamp {

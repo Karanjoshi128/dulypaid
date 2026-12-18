@@ -11,15 +11,15 @@ export default function ContactPage() {
         Questions about {APP_NAME}, billing, your data or a feature you&apos;d like? Write to us and a person will reply, usually within
         one working day.
       </p>
-      <dl className="bg-card margin-rule divide-y rounded-2xl border">
+      <dl className="bg-background rounded-[18px] px-5">
         {[
-          ["Email", <a key="e" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>],
+          ["Email", <a key="e" href={`mailto:${CONTACT_EMAIL}`} className="break-all">{CONTACT_EMAIL}</a>],
           ["Business", LEGAL_ENTITY],
           ["Address", LEGAL_ADDRESS],
-        ].map(([k, v]) => (
-          <div key={String(k)} className="grid gap-1 py-4 pr-5 pl-10 sm:grid-cols-[8rem_1fr]">
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd>{v}</dd>
+        ].map(([k, v], i) => (
+          <div key={String(k)} className={`grid gap-1 py-4 sm:grid-cols-[8rem_1fr] ${i > 0 ? "border-t-[1.5px] border-dashed" : ""}`}>
+            <dt className="text-muted-foreground font-semibold">{k}</dt>
+            <dd className="font-semibold">{v}</dd>
           </div>
         ))}
       </dl>

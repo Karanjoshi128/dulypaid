@@ -54,7 +54,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
   const limit = getLimits(ws).affiliateLinks;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         eyebrow="Affiliates"
         title={
@@ -66,7 +66,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
         actions={canWrite && <NewLinkButton programs={programOptions} base={base} />}
       />
 
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-[var(--border)] lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-[1.5px] overflow-hidden rounded-[22px] border-[1.5px] bg-[var(--border)] lg:grid-cols-4">
         {[
           { k: "Paid this FY", v: sum(["PAID"]), tone: "pos" as const },
           { k: "Approved", v: sum(["APPROVED"]) },
@@ -76,9 +76,9 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
           <div key={t.k} className="bg-card p-4 sm:p-5">
             <div className="label-caps">{t.k}</div>
             {"raw" in t ? (
-              <div className="figure mt-2 text-xl font-medium">{t.raw}</div>
+              <div className="figure font-display mt-2 text-2xl font-semibold">{t.raw}</div>
             ) : (
-              <Money paise={t.v} tone={t.v ? t.tone : undefined} className="mt-2 block text-xl font-medium" />
+              <Money paise={t.v} tone={t.v ? t.tone : undefined} className="font-display mt-2 block text-2xl font-semibold" />
             )}
           </div>
         ))}
@@ -96,7 +96,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
           />
         ) : (
           <div className="space-y-2">
-            <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
+            <ul className="bg-card divide-y-[1.5px] overflow-hidden rounded-[22px] border-[1.5px]">
               {links.map((l) => {
                 const series = Array.from({ length: 14 }, (_, i) => {
                   const day = addDays(from, i);
@@ -113,7 +113,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
                   <li key={l.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 sm:px-5">
                     <div className="min-w-0 flex-1 basis-56">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">{l.title}</span>
+                        <span className="truncate text-sm font-bold">{l.title}</span>
                         {l.couponCode && <StatusPill tone="brand">{l.couponCode}</StatusPill>}
                       </div>
                       <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
@@ -125,9 +125,9 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
                       </div>
                       {l.program && <div className="text-muted-foreground text-xs">{l.program.name}</div>}
                     </div>
-                    <div className="flex items-center gap-4">
-                      <Sparkline values={series} />
-                      <div className="w-16 text-right">
+                    <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
+                      <Sparkline values={series} className="h-7 min-w-0 flex-1 sm:w-28 sm:flex-none" />
+                      <div className="w-14 shrink-0 text-right sm:w-16">
                         <div className="figure text-sm font-medium">{l.clicks.toLocaleString("en-IN")}</div>
                         <div className="text-muted-foreground text-[0.6875rem]">all time</div>
                       </div>
@@ -236,10 +236,10 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
                 const fySum = inFy.filter((e) => e.programId === p.id && e.status !== "REJECTED").reduce((s, e) => s + e.amount, 0);
                 const unpaid = earnings.filter((e) => e.programId === p.id && (e.status === "APPROVED" || e.status === "PENDING")).reduce((s, e) => s + e.amount, 0);
                 return (
-                  <div key={p.id} className="bg-card min-w-0 rounded-2xl border p-5">
+                  <div key={p.id} className="bg-card min-w-0 rounded-[22px] border-[1.5px] p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate font-medium">{p.name}</div>
+                        <div className="font-display truncate text-lg font-semibold">{p.name}</div>
                         <div className="text-muted-foreground text-xs">{NETWORK_LABEL[p.network]}</div>
                       </div>
                       {canWrite && (
@@ -260,7 +260,7 @@ export default async function AffiliatesPage({ searchParams }: { searchParams: P
                         />
                       )}
                     </div>
-                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t pt-4 text-sm">
+                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t-[1.5px] border-dashed pt-4 text-sm">
                       <div>
                         <dt className="label-caps">This FY</dt>
                         <dd>

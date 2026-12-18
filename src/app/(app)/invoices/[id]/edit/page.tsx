@@ -27,7 +27,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <PageHeader back={{ href: `/invoices/${id}`, label: "Draft invoice" }} eyebrow="Draft" title={<>Edit <em>draft.</em></>} />
       <InvoiceForm
         brands={brands}

@@ -11,13 +11,13 @@ export const APP_DESCRIPTION =
   "Dulypaid keeps a creator's brand deals, GST invoices, payments, TDS and tax deadlines in one ledger, and reminds you before anything slips.";
 
 /**
- * The mark on a 32×32 tile: a lowercase "d" standing on an accounting double
+ * The mark on a 32×32 tile: an ink lowercase "d" on hot pink, standing on a double
  * rule, the line a ledger draws under a total once it's settled. Shared by the
  * logo component, the favicon routes and the share images so they never drift.
  */
 export const MARK = {
-  tile: "#d9472b",
-  ink: "#fbf6ee",
+  tile: "#ff4f8b",
+  ink: "#25170e",
   bowl: { cx: 15.6, cy: 14.4, r: 5.4 },
   stem: "M21 5.6V19.8",
   rule: "M8.75 24H22.45M8.75 27.3H22.45",

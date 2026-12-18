@@ -22,7 +22,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   const slowest = brands.filter((b) => b.avgDaysToPay !== null).sort((a, b) => b.avgDaysToPay! - a.avgDaysToPay!)[0];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         eyebrow="Brands and agencies"
         title={

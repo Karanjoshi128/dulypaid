@@ -73,7 +73,7 @@ export function ListToolbar({
       {fys && (
         <NativeSelect
           aria-label="Financial year"
-          className="w-[8.5rem] shrink-0"
+          className="w-[9.75rem] shrink-0"
           value={params.get("fy") ?? currentFy ?? ""}
           onChange={(e) => set({ fy: e.target.value })}
         >
@@ -98,7 +98,7 @@ export function ListToolbar({
                 onClick={() => set({ view: v.value === views[0].value ? null : v.value })}
                 className={cn(
                   "flex items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium transition-colors",
-                  view === v.value ? "bg-card shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground",
+                  view === v.value ? "bg-card shadow-[0_0_0_1.5px_var(--foreground)]" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-3.5" />
@@ -154,7 +154,7 @@ export function FilterTabs({
               {t.count !== undefined && (
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-px font-mono text-[0.625rem]",
+                    "rounded-full px-1.5 py-px text-[0.625rem] font-bold tabular-nums",
                     t.tone === "late" && t.count > 0
                       ? "bg-late/12 text-late-ink"
                       : t.tone === "due" && t.count > 0
@@ -180,7 +180,7 @@ export function FyPicker({ fys, current, className }: { fys: string[]; current: 
   return (
     <NativeSelect
       aria-label="Financial year"
-      className={cn("w-[8.5rem] shrink-0", className)}
+      className={cn("w-[9.75rem] shrink-0", className)}
       value={current}
       onChange={(e) => set({ fy: e.target.value })}
     >

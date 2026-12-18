@@ -45,24 +45,42 @@ export default async function DealsPage({
   const booked = live.reduce((s, r) => s + r.amount, 0);
   const outstanding = live.reduce((s, r) => s + r.outstanding, 0);
   const overdue = live.filter((r) => r.payStatus === "OVERDUE").length;
+  const received = live.reduce((s, r) => s + r.received, 0);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         eyebrow={<>Brand deals · {fy ? `FY ${fy}` : "All years"}</>}
         title={
-          <>
-            Every deal, <em>on the books.</em>
-          </>
+          rows.length === 0 ? (
+            <>
+              Every deal, <em>on the books.</em>
+            </>
+          ) : outstanding > 0 ? (
+            <>
+              {formatINR(outstanding)} still to come in.{" "}
+              {overdue ? (
+                <em className="late block">{overdue === 1 ? "One deal is late." : `${overdue} deals are late.`}</em>
+              ) : (
+                <em className="block">Nothing is late.</em>
+              )}
+            </>
+          ) : (
+            <>
+              Every deal, <em>paid up.</em>
+            </>
+          )
         }
         description={
           rows.length === 0
-            ? "Add the deals you've locked. Payment dates, TDS and GST are worked out for each one."
-            : `${live.length} deal${live.length === 1 ? "" : "s"} worth ${formatINR(booked)}. ${formatINR(outstanding)} outstanding${overdue ? `, ${overdue} overdue` : ""}.`
+            ? sp.q
+              ? "Nothing matches that search."
+              : "Add the deals you've locked. Payment dates, TDS and GST are worked out for each one."
+            : `${live.length} deal${live.length === 1 ? "" : "s"} ${fy ? `in FY ${fy}` : "across all years"}, worth ${formatINR(booked)} booked${received > 0 ? `. ${formatINR(received)} is already in your bank` : ""}.`
         }
         actions={
           canWrite && (
-            <Button render={<Link href="/deals/new" />}>
+            <Button render={<Link href="/deals/new" />} className="max-sm:hidden">
               <Plus /> New deal
             </Button>
           )
@@ -74,8 +92,8 @@ export default async function DealsPage({
         fys={recentFYs(5)}
         currentFy={fy ?? "all"}
         views={[
-          { value: "table", label: "Ledger", icon: "rows" },
-          { value: "board", label: "Pipeline", icon: "board" },
+          { value: "table", label: "List", icon: "rows" },
+          { value: "board", label: "Board", icon: "board" },
         ]}
       />
 
@@ -106,9 +124,11 @@ export default async function DealsPage({
             brand: r.brand.name,
             amount: r.amount,
             net: r.breakdown.netReceivable,
+            outstanding: r.outstanding,
             payStatus: r.payStatus as PayStatus,
             daysLate: r.daysLate,
             dueOn: r.dueOn,
+            dueIsExpected: r.dueIsExpected,
             deliverables: r.deliverables,
           }))}
         />
@@ -121,7 +141,9 @@ export default async function DealsPage({
             tabs={TABS.map((t) => ({ value: t.value, label: t.label, count: rows.filter(t.match).length, tone: t.tone }))}
           />
           {filtered.length === 0 ? (
-            <p className="text-muted-foreground py-10 text-center text-sm">Nothing in this view.</p>
+            <p className="text-muted-foreground bg-card rounded-[22px] border-[1.5px] border-dashed py-10 text-center text-sm font-medium">
+              Nothing in this view.
+            </p>
           ) : (
             <DealsTable rows={filtered} />
           )}

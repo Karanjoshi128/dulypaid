@@ -29,7 +29,7 @@ function layout(opts: { preheader: string; heading?: string; body: string; foote
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fffefb;border:1px solid #e2ddd1;border-radius:14px">
 <tr><td style="padding:24px 28px 0 28px">
-<div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:-0.5px"><span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#d9472b;vertical-align:-2px;margin-right:6px"></span>${esc(WORDMARK[0])}<span style="font-style:italic">${esc(WORDMARK[1])}</span></div>
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:-0.5px"><span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ff4f8b;vertical-align:-2px;margin-right:6px"></span>${esc(WORDMARK[0])}<span style="font-style:italic">${esc(WORDMARK[1])}</span></div>
 ${opts.heading ? `<h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:24px;line-height:1.2;margin:18px 0 6px">${opts.heading}</h1>` : ""}
 </td></tr>
 <tr><td style="padding:14px 28px 26px 28px;font-size:14px;line-height:1.6">${opts.body}</td></tr>
@@ -146,7 +146,7 @@ export function inquiryEmail(opts: {
     heading: `New inquiry from <em>${esc(opts.company)}</em>`,
     body: `<p style="margin:0 0 4px"><strong>${esc(opts.name)}</strong> · <a href="mailto:${esc(opts.email)}" style="color:#17140f">${esc(opts.email)}</a></p>
 ${opts.budget ? `<p style="margin:0 0 12px;color:#6b655a">Budget: ${esc(opts.budget)}</p>` : ""}
-<div style="border-left:3px solid #d9472b;padding:4px 0 4px 12px;margin:12px 0">${paragraphs(opts.message)}</div>
+<div style="border-left:3px solid #ff4f8b;padding:4px 0 4px 12px;margin:12px 0">${paragraphs(opts.message)}</div>
 <p style="margin:0"><a href="${opts.url}" style="display:inline-block;background:#17140f;color:#f7f5f0;text-decoration:none;padding:10px 16px;border-radius:9px;font-size:14px">Open the deal</a></p>`,
     footer: `It's saved as an inbound deal in ${esc(opts.workspaceName)}.`,
   });

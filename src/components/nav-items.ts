@@ -11,6 +11,7 @@ import {
   Link2,
   Receipt,
   Settings2,
+  Sparkles,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +45,64 @@ export const navGroups: { key: NavItem["group"]; label: string }[] = [
   { key: "growth", label: "Growth" },
   { key: "system", label: "Workspace" },
 ];
+
+/**
+ * The Studio navigation: six top-level sections. Sections with more than one
+ * page show their pages as pill tabs under the top bar. Reminders sit behind
+ * the bell, Settings behind the avatar.
+ */
+export interface NavSection {
+  key: "home" | "deals" | "money" | "tax" | "brands" | "growth";
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  tabs?: { label: string; href: string }[];
+}
+
+export const navSections: NavSection[] = [
+  { key: "home", label: "Home", href: "/dashboard", icon: LayoutDashboard },
+  {
+    key: "deals",
+    label: "Deals",
+    href: "/deals",
+    icon: Handshake,
+    tabs: [
+      { label: "All deals", href: "/deals" },
+      { label: "Calendar", href: "/calendar" },
+    ],
+  },
+  {
+    key: "money",
+    label: "Money",
+    href: "/invoices",
+    icon: Wallet,
+    tabs: [
+      { label: "Invoices", href: "/invoices" },
+      { label: "Payments", href: "/payments" },
+      { label: "Expenses", href: "/expenses" },
+      { label: "Reports", href: "/reports" },
+    ],
+  },
+  { key: "tax", label: "Tax", href: "/tax", icon: Landmark },
+  { key: "brands", label: "Brands", href: "/brands", icon: Building2 },
+  {
+    key: "growth",
+    label: "Growth",
+    href: "/media-kit",
+    icon: Sparkles,
+    tabs: [
+      { label: "Media kit", href: "/media-kit" },
+      { label: "Affiliates", href: "/affiliates" },
+    ],
+  },
+];
+
+/** The section a path belongs to, if any. */
+export function sectionFor(pathname: string): NavSection | undefined {
+  return navSections.find((s) =>
+    s.tabs ? s.tabs.some((t) => isActive(pathname, t.href)) : isActive(pathname, s.href),
+  );
+}
 
 export function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);

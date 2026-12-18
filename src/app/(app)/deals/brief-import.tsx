@@ -17,20 +17,19 @@ export function BriefImport({ onParsed }: { onParsed: (p: ParsedBrief) => void }
   const [pending, start] = useTransition();
 
   return (
-    <section className="bg-card relative overflow-hidden rounded-2xl border">
-      <div aria-hidden className="bg-ruled pointer-events-none absolute inset-0 opacity-60 mask-[linear-gradient(to_left,black,transparent_60%)]" />
+    <section className="bg-brand/[0.07] dark:bg-brand/[0.08] border-brand/35 relative overflow-hidden rounded-[22px] border-[1.5px] border-dashed">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="relative flex w-full items-center gap-3 p-5 text-left sm:px-6"
+        className="focus-visible:ring-ring/45 relative flex w-full items-center gap-3.5 rounded-[22px] p-5 text-left outline-none focus-visible:ring-3 sm:px-6"
       >
-        <span className="bg-brand/10 text-brand grid size-9 shrink-0 place-items-center rounded-xl">
-          <Sparkles className="size-4" />
+        <span aria-hidden className="bg-brand text-brand-foreground grid size-10 shrink-0 -rotate-6 place-items-center rounded-[12px]">
+          <Sparkles className="size-[1.125rem]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.9375rem] font-semibold tracking-tight">Paste the brand&apos;s email</span>
-          <span className="text-muted-foreground block text-xs">
+          <span className="font-display block text-[1.1875rem] leading-tight font-semibold tracking-[-0.015em]">Paste the brand&apos;s email</span>
+          <span className="text-muted-foreground mt-0.5 block text-[0.8125rem] font-medium">
             We&apos;ll read the fee, deliverables, dates and terms, and fill the form for you to check.
           </span>
         </span>
@@ -43,10 +42,10 @@ export function BriefImport({ onParsed }: { onParsed: (p: ParsedBrief) => void }
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={"Hi! We'd love to collaborate on our Diwali campaign.\nBrand: Glowkind\nDeliverables: 1 Reel + 2 Stories\nFee: ₹1,00,000 (inclusive of taxes)\nGo-live: 2 Nov\nPayment: 45 days from go-live…"}
-            className="max-h-80 font-mono text-xs leading-relaxed"
+            className="bg-card max-h-80 font-mono text-xs leading-relaxed"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-muted-foreground text-xs">Nothing is saved until you add the deal.</p>
+            <p className="text-muted-foreground text-xs font-medium">Nothing is saved until you add the deal.</p>
             <Button
               type="button"
               disabled={pending || text.trim().length < 40}

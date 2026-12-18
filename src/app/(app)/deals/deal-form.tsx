@@ -268,8 +268,8 @@ export function DealForm({
                     aria-pressed={on}
                     onClick={() => set("platforms", on ? v.platforms.filter((x) => x !== p) : [...v.platforms, p])}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] transition-colors",
-                      on ? "border-foreground bg-foreground text-background" : "bg-card hover:bg-accent text-muted-foreground",
+                      "inline-flex h-8 items-center gap-1.5 rounded-full border-[1.5px] px-3 text-[0.8125rem] font-semibold transition-colors",
+                      on ? "border-foreground bg-foreground text-background" : "bg-card hover:bg-accent text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <PlatformIcon platform={p} className="size-3.5" />
@@ -292,7 +292,7 @@ export function DealForm({
           </div>
 
           {v.agencyFeeBps > 0 && (
-            <div className="bg-muted/40 mt-5 grid gap-5 rounded-xl border p-4 sm:grid-cols-2">
+            <div className="bg-muted/60 mt-5 grid gap-5 rounded-2xl p-4 sm:grid-cols-2">
               <Field label="How the fee works">
                 <SegmentedControl
                   value={v.agencyFeeMode}
@@ -357,9 +357,9 @@ export function DealForm({
             )}
           </div>
 
-          <div className="mt-5 flex items-start justify-between gap-4 rounded-xl border p-4">
+          <div className="mt-5 flex items-start justify-between gap-4 rounded-2xl border-[1.5px] p-4">
             <div>
-              <div className="text-sm font-medium">Barter deal</div>
+              <div className="text-sm font-bold">Barter deal</div>
               <p className="text-muted-foreground text-xs leading-relaxed">
                 Paid in products. Enter their market value above: barter is still taxable income, and brands may deduct TDS on it.
               </p>
@@ -389,7 +389,7 @@ export function DealForm({
                       type="button"
                       onClick={() => set("paymentTermsDays", d)}
                       className={cn(
-                        "h-9 rounded-lg border px-2.5 font-mono text-xs transition-colors",
+                        "figure h-9 rounded-[11px] border-[1.5px] px-2.5 text-xs font-bold transition-colors",
                         v.paymentTermsDays === d ? "border-foreground bg-foreground text-background" : "bg-card hover:bg-accent",
                       )}
                     >
@@ -460,7 +460,7 @@ export function DealForm({
                   const update = (patch: Partial<DeliverableDraft>) =>
                     setDeliverables((all) => all.map((x) => (x.key === d.key ? { ...x, ...patch } : x)));
                   return (
-                    <li key={d.key} className="bg-muted/30 grid grid-cols-2 gap-3 rounded-xl border p-3 sm:grid-cols-[4.5rem_1fr_1fr_1fr_1fr_auto] sm:items-end">
+                    <li key={d.key} className="bg-muted/60 grid grid-cols-2 gap-3 rounded-2xl p-3 sm:grid-cols-[4.5rem_1fr_1fr_1fr_1fr_auto] sm:items-end">
                       <Field label="Qty" htmlFor={`q${d.key}`}>
                         <Input
                           id={`q${d.key}`}
@@ -530,11 +530,11 @@ export function DealForm({
             </span>
           ) : "Live breakdown"}
         />
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={() => router.back()}>
+        <div className="flex gap-2.5">
+          <Button type="button" variant="outline" size="lg" className="flex-1" onClick={() => router.back()}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" disabled={pending}>
+          <Button type="submit" variant="brand" size="lg" className="pop-press shadow-pop-sm flex-1" disabled={pending}>
             {pending && <Loader2 className="animate-spin" />}
             {isNew ? "Add deal" : "Save changes"}
           </Button>
@@ -556,11 +556,11 @@ function FormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-card rounded-2xl border p-5 sm:p-6">
+    <section className="bg-card min-w-0 rounded-[22px] border-[1.5px] p-5 sm:p-6">
       <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[0.9375rem] font-semibold tracking-tight">{title}</h2>
-          {description && <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">{description}</p>}
+        <div className="min-w-0">
+          <h2 className="font-display text-[1.3125rem] leading-tight font-semibold tracking-[-0.02em]">{title}</h2>
+          {description && <p className="text-muted-foreground mt-1 text-[0.8125rem] leading-relaxed font-medium">{description}</p>}
         </div>
         {action}
       </div>

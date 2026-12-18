@@ -1,9 +1,10 @@
 "use client";
 
 import { useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRightLeft, MoreHorizontal, Trash2, XCircle } from "lucide-react";
+import { ArrowRightLeft, MoreHorizontal, Pencil, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,16 +21,19 @@ import {
 import { STAGE_LABEL, STAGES } from "@/lib/labels";
 import { deleteDeal, setDealStage } from "../actions";
 
-export function DealMenu({ dealId, stage }: { dealId: string; stage: string }) {
+export function DealMenu({ dealId, stage, className }: { dealId: string; stage: string; className?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More actions" disabled={pending} />}>
+      <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More actions" disabled={pending} className={className} />}>
         <MoreHorizontal />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem render={<Link href={`/deals/${dealId}/edit`} />}>
+          <Pencil /> Edit deal
+        </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <ArrowRightLeft /> Move to stage

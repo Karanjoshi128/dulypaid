@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Fraunces, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE, appUrl } from "@/lib/brand";
 
-const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
+// Studio type: Plus Jakarta Sans for text, Fraunces for display and money headlines.
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-// Editorial serif for headlines; the opsz axis keeps it crisp at every size.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
+// The opsz axis keeps Fraunces crisp from 12px labels to 96px headlines.
+const fraunces = Fraunces({
+  variable: "--font-display",
   subsets: ["latin"],
   style: ["normal", "italic"],
   axes: ["opsz"],
@@ -34,8 +35,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ebe7dd" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0a08" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf3e8" },
+    { media: "(prefers-color-scheme: dark)", color: "#18110c" },
   ],
 };
 
@@ -44,7 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="en-IN"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="bg-background text-foreground min-h-full">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>

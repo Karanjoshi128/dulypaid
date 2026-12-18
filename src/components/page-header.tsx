@@ -27,16 +27,16 @@ export function PageHeader({
         {back && (
           <Link
             href={back.href}
-            className="text-muted-foreground hover:text-foreground -ml-1 inline-flex items-center gap-1 text-[0.8125rem] transition-colors"
+            className="text-muted-foreground hover:text-foreground -ml-1 inline-flex items-center gap-1 text-[0.8125rem] font-semibold transition-colors"
           >
             <ChevronLeft className="size-4" />
             {back.label}
           </Link>
         )}
         {eyebrow && <div className="label-caps flex flex-wrap items-center gap-2">{eyebrow}</div>}
-        <h1 className="headline text-[2rem] break-words sm:text-[2.6rem]">{title}</h1>
+        <h1 className="headline text-[2.125rem] break-words sm:text-[2.75rem]">{title}</h1>
         {description && (
-          <div className="text-muted-foreground max-w-2xl text-[0.9375rem] leading-relaxed text-pretty">
+          <div className="text-muted-foreground max-w-2xl text-[0.9375rem] leading-relaxed font-medium text-pretty">
             {description}
           </div>
         )}
@@ -78,11 +78,11 @@ export function Section({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("bg-card min-w-0 rounded-2xl border", className)}>
+    <section className={cn("bg-card min-w-0 rounded-[22px] border-[1.5px]", className)}>
       {(title || action) && (
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6">
           <div className="min-w-0">
-            {title && <h2 className="text-[0.9375rem] font-semibold tracking-tight">{title}</h2>}
+            {title && <h2 className="font-display text-lg leading-snug font-semibold tracking-[-0.015em]">{title}</h2>}
             {description && <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">{description}</p>}
           </div>
           {action}
@@ -110,7 +110,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "bg-card relative isolate flex flex-col items-center overflow-hidden rounded-2xl border px-6 py-14 text-center",
+        "bg-card relative isolate flex flex-col items-center overflow-hidden rounded-[22px] border-[1.5px] border-dashed px-6 py-14 text-center",
         className,
       )}
     >
@@ -119,11 +119,11 @@ export function EmptyState({
         className="bg-ruled pointer-events-none absolute inset-0 -z-10 mask-[radial-gradient(ellipse_at_center,black,transparent_70%)]"
       />
       {Icon && (
-        <span className="bg-background mb-4 grid size-11 place-items-center rounded-xl shadow-[0_0_0_1px_var(--border)]">
-          <Icon className="text-muted-foreground size-5" />
+        <span className="tint-0 tint-bg mb-4 grid size-12 -rotate-6 place-items-center rounded-[14px]">
+          <Icon className="size-5" />
         </span>
       )}
-      <h3 className="headline text-2xl">{title}</h3>
+      <h3 className="headline text-[1.75rem]">{title}</h3>
       {body && <p className="text-muted-foreground mt-2 max-w-sm text-sm leading-relaxed">{body}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>

@@ -30,7 +30,7 @@ export function BreakdownCard({
   const hasAgency = b.agencyFee > 0;
   const hasGst = supplyType === "INTRA" || supplyType === "INTER";
   return (
-    <div className={cn("bg-card margin-rule overflow-hidden rounded-2xl border", className)}>
+    <div className={cn("bg-card overflow-hidden rounded-[22px] border-[1.5px]", className)}>
       <div className={cn("pr-5 pl-10 sm:pr-6", compact ? "pt-4 pb-3" : "pt-5 pb-4")}>
         <div className="label-caps">{eyebrow ?? "Financial breakdown"}</div>
         <dl className="mt-3 space-y-0.5 text-sm">

@@ -14,12 +14,13 @@ import { DateInput, Field, MoneyInput, NativeSelect } from "@/components/form";
 import { EARNING_STATUS_LABEL, EARNING_STATUSES, NETWORK_LABEL, NETWORKS } from "@/lib/labels";
 import { archiveLink, archiveProgram, deleteEarning, saveEarning, saveLink, saveProgram, type EarningInput, type ProgramInput } from "./actions";
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copy", size = "xs", className }: { text: string; label?: string; size?: "xs" | "sm" | "default"; className?: string }) {
   const [done, setDone] = useState(false);
   return (
     <Button
       variant="outline"
-      size="xs"
+      size={size}
+      className={className}
       onClick={() => {
         void navigator.clipboard.writeText(text).then(() => {
           setDone(true);
@@ -33,16 +34,25 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 }
 
 /** 14-day click sparkline. Single series, so no legend: the title names it. */
-export function Sparkline({ values }: { values: number[] }) {
+export function Sparkline({ values, className }: { values: number[]; className?: string }) {
   const max = Math.max(1, ...values);
   const w = 112;
   const h = 28;
   const step = w / Math.max(1, values.length - 1);
   const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(h - 3 - (v / max) * (h - 6)).toFixed(1)}`).join(" ");
+  // Stretches to its box (className) without thickening the line.
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Clicks over the last ${values.length} days: ${values.reduce((a, b) => a + b, 0)}`}>
+    <svg
+      width={className ? undefined : w}
+      height={className ? undefined : h}
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      className={className}
+      role="img"
+      aria-label={`Clicks over the last ${values.length} days: ${values.reduce((a, b) => a + b, 0)}`}
+    >
       <polyline points={`0,${h} ${pts} ${w},${h}`} fill="var(--chart-ink)" fillOpacity={0.1} stroke="none" />
-      <polyline points={pts} fill="none" stroke="var(--chart-ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts} fill="none" stroke="var(--chart-ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

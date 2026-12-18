@@ -54,7 +54,7 @@ export default async function NewDealPage({
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <PageHeader
         back={{ href: "/deals", label: "Deals" }}
         eyebrow="New deal"

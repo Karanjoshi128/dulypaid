@@ -26,6 +26,7 @@ export default async function OnboardingPage({
 
   return (
     <AuthShell
+      art="split"
       eyebrow={
         <>
           <span className="tally text-brand" />

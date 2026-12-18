@@ -169,7 +169,7 @@ export function InvoiceForm({
                     type="button"
                     onClick={() => setV((s) => ({ ...s, dueOn: addDays(s.issueOn, d), dueHint: undefined }))}
                     className={cn(
-                      "h-7 rounded-md border px-2 font-mono text-[0.6875rem] transition-colors",
+                      "h-7 rounded-full border-[1.5px] px-2.5 text-[0.6875rem] font-bold transition-colors",
                       termDays === d ? "border-foreground bg-foreground text-background" : "bg-card hover:bg-accent",
                     )}
                   >
@@ -264,7 +264,7 @@ export function InvoiceForm({
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-20">
-        <div className="bg-card margin-rule overflow-hidden rounded-2xl border">
+        <div className="bg-card overflow-hidden rounded-[22px] border-[1.5px]">
           <div className="py-5 pr-5 pl-10">
             <div className="label-caps">Invoice total</div>
             <dl className="mt-3 space-y-1.5 text-sm">

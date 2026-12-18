@@ -66,7 +66,7 @@ This document describes what is built, as of 26 Oct 2026, from the code. Related
 | Styling | **Tailwind CSS 4** with design tokens in `src/app/globals.css` | All styling, light and dark themes, container queries |
 | Components | **shadcn** on **Base UI** (`@base-ui/react`) | Dialogs, menus, sheets, popovers, tabs, switches, tooltips (`src/components/ui`) |
 | Icons | **lucide-react** | All icons, plus hand-drawn platform icons in `platform-icons.tsx` |
-| Motion | **framer-motion** | Sidebar highlight and small transitions; honours "reduce motion" |
+| Motion | **framer-motion** | Small transitions; honours "reduce motion" |
 | Toasts | **sonner** | Success and error messages |
 | Command menu | **cmdk** | ⌘K search and quick actions |
 | Theme | **next-themes** | Light, dark and system themes |
@@ -76,7 +76,7 @@ This document describes what is built, as of 26 Oct 2026, from the code. Related
 | Auth client | **@supabase/ssr**, **@supabase/supabase-js** | Email one-time code and Google sign-in, session cookies, file storage |
 | PDF | **@react-pdf/renderer 4** with bundled Noto Sans fonts | Server-rendered invoice PDFs (Noto has the ₹ glyph) |
 | AI | **AI SDK 7** (`ai`) through **Vercel AI Gateway** | "Paste the brand's email" deal import, structured output |
-| Fonts (web) | **Geist**, **Geist Mono**, **Newsreader** via `next/font` | UI text, all figures, serif headlines |
+| Fonts (web) | **Plus Jakarta Sans**, **Fraunces**, **Geist Mono** via `next/font` | UI text and figures, display headlines and hero money, codes |
 
 Email (Resend) and billing (Razorpay) are called over their REST APIs with `fetch`, so there are
 no SDKs for them.
@@ -114,22 +114,26 @@ pages. `.env.example` lists every key with a comment.
 | **Playwright (Python)** + **axe-core 4.14** | UI audits in `scripts/qa/`: every route in light and dark at five screen widths, every dialog and menu, every form submitted empty |
 | `prisma/seed.ts` | A realistic demo workspace ("Aanya Kapoor", handle `aanya-demo`) for sales calls and testing |
 
-### 2.4 Design system: "the ledger"
+### 2.4 Design system: "Studio"
 
-- **Concept:** a modern bahi-khata (the red ledger book Indian businesses keep). Warm ledger paper, ink,
-  and red ink only where money is at risk.
-- **Logo:** a lowercase "d" standing on an accounting double rule, the line a ledger draws under a
-  total once it's settled, on a vermilion tile. The wordmark is "duly" upright and "paid" in italic,
-  like the headlines. One set of shapes (`MARK` in `src/lib/brand.ts`) draws the logo, favicon, app
-  icon and share images.
-- **Colour:** paper `#f7f5f0`, ink `#17140f`, brand vermilion `#d9472b`. Status colours: due soon
-  (amber), paid (green), overdue (red), awaiting (blue), tax (violet), draft (grey). Dark mode is a
-  warm "night ledger".
-- **Type:** Newsreader for headlines with italic accents, Geist for UI, Geist Mono for every amount,
-  date and label.
-- **Ledger details:** right-aligned figures; deductions in red with a minus sign; totals with an
-  accounting double rule; a thin red margin rule on ledger cards; a rubber-stamp "PAID" on settled
-  invoices.
+Adopted 18 Dec 2026 from draft D4 in the Figma file "Dulypaid — UI Drafts (5 directions)". The full
+spec is `UI_STUDIO_PLAN.md`.
+- **Concept:** warm and creator-native. Cream paper and ink, hot pink for the one action that
+  matters, marigold for the money you keep, deals as colourful brand cards, and money said in plain
+  sentences ("₹1,38,240 is on its way this month. One brand is late.").
+- **Logo:** an ink lowercase "d" standing on a double rule, on a hot-pink tile tilted like a
+  sticker. The wordmark is "duly" upright and "paid" in italic, set in Fraunces. One set of shapes
+  (`MARK` in `src/lib/brand.ts`) draws the logo, favicon, app icon and share images.
+- **Colour:** cream `#fbf3e8`, ink `#25170e`, pink `#ff4f8b`, marigold `#ffb21e`, lilac and teal
+  accents. Text on pink or marigold is always ink (white on pink fails contrast). Status colours:
+  due soon (marigold), paid (green), overdue (red), awaiting (violet), tax (purple). Dark mode is
+  "Studio at night": cocoa black with pastel accents.
+- **Type:** Fraunces for headlines, card titles and hero money (italic accents in pink); Plus Jakarta
+  Sans for everything else, with tabular figures for money in tables; Geist Mono only for codes
+  (GSTIN, PAN, invoice numbers in inputs).
+- **Shapes:** 22px cards with a 1.5px border; bold buttons with a 1.5px ink outline; tinted pill
+  statuses; pastel brand tiles; "pop" cards with a hard ink offset shadow for the one thing that
+  matters on a screen; a rubber-stamp "PAID" on settled invoices.
 - **Copy:** plain and specific, no em dashes.
 
 ---
@@ -334,23 +338,19 @@ why.
 
 Every signed-in page shares this frame.
 
-**Sidebar**
-- **Wide screens:** a full sidebar with labels. **Tablets and small laptops:** an icon rail with
-  tooltips. **Phones:** a slide-in menu from the hamburger button.
-- Contents:
-  - **New deal** button.
-  - Navigation in four groups: Business, Money, Growth and Workspace.
-  - A **Reminders** badge with the unread count.
-  - A **Next payment** card: the next amount due, or an overdue warning.
-  - The **account menu**: Settings, Platform admin (admins only), theme, and Sign out.
+**Desktop (1024px and wider, and at least 480px tall)**
+- One top bar: the logo, a pill navigation with six sections (Home, Deals, Money, Tax, Brands,
+  Growth), search, a bell with the unread count, a pink **New deal** button and the avatar.
+- Sections with more than one page show their pages as pill tabs under the top bar: Deals (All deals,
+  Calendar), Money (Invoices, Payments, Expenses, Reports), Growth (Media kit, Affiliates).
+- The **avatar menu** holds the account, the workspace switcher ("Add a creator workspace"),
+  Settings, Platform admin (admins only), theme and Sign out.
 
-**Top bar**
-- The workspace switcher (switch, or "Add a creator workspace").
-- A breadcrumb.
-- Search.
-- A bell with an unread dot.
-- A theme toggle.
-- On phones, a "+" new-deal button.
+**Phones and tablets**
+- A slim top bar (logo, search, bell, avatar) and a floating ink tab bar at the bottom: Home, Deals,
+  a pink **+** for a new deal, Money and More. Read-only members see Tax instead of **+**.
+- **More** opens a sheet with every page, Reminders with its unread count, Settings, and the
+  **Next payment** card (the next amount due, or an overdue warning).
 
 **Command menu** (⌘K or Ctrl+K, or `/`)
 - **Search:** deals, brands and invoices, as you type.

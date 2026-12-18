@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { whatsappLink } from "@/lib/whatsapp";
+import { nudgeDraft } from "@/lib/nudge";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, CheckCircle2, Plus, Wallet } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PageHeader, Section } from "@/components/page-header";
-import { Spotlight } from "@/components/fx/spotlight";
+import { ArrowRight, ArrowUpRight, Check, CheckCircle2 } from "lucide-react";
+import { Section } from "@/components/page-header";
 import { BrandMonogram, Money } from "@/components/bits";
 import { ColumnChart } from "@/components/column-chart";
 import { can, pageCtx } from "@/lib/auth";
@@ -13,42 +13,70 @@ import {
   currentFY,
   dateToISO,
   diffDays,
+  endOfMonth,
   formatDay,
   formatDayShort,
   formatMonthShort,
   fyMonths,
   fyRange,
+  relativeDay,
+  startOfMonth,
   todayISO,
+  weekdayShort,
 } from "@/lib/dates";
 import { formatINR, formatINRCompact } from "@/lib/money";
-import { deliverableLabel, STAGE_LABEL, STAGES, type Stage } from "@/lib/labels";
-import { deadlinesBetween } from "@/lib/tax-calendar";
-import { listDeals } from "@/lib/server/deals";
+import { deliverableLabel, STAGE_LABEL, type Stage } from "@/lib/labels";
+import { msmeInterest } from "@/lib/msme";
+import { SETTLE_TOLERANCE, type PayStatus } from "@/lib/status";
+import { deadlinesBetween, TAX_KIND_LABEL } from "@/lib/tax-calendar";
+import { dealInclude, listDeals, toDealRow, type DealRow } from "@/lib/server/deals";
 import { taxSettingsOf } from "@/lib/server/notifications";
 import { cn } from "@/lib/utils";
+import { DealBoard, type BoardCard, type BoardColumn } from "./deal-board";
+import { ActionButtons, ActionCards, BrandStories, StatStrip, type HeroActions, type Stat, type Story } from "./hero";
+import { CAL_DOT, MonthCalendar, type CalEvent } from "./month-calendar";
 
 export const metadata: Metadata = { title: "Overview" };
 export const dynamic = "force-dynamic";
 
-function greeting(): string {
-  const hour = Number(new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }).format(new Date()));
-  if (hour < 5) return "Working late";
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const NUMBER_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const DRAFTING = ["NOT_STARTED", "DRAFTING", "CHANGES"];
+// How many cards a board column shows before "N more".
+const CAP = 6;
+const PAID_CAP = 4;
 
 export default async function DashboardPage() {
   const ctx = await pageCtx();
   const ws = ctx.workspace;
+  const canWrite = can(ctx.role, "write");
   const today = todayISO();
   const fy = currentFY();
   const range = fyRange(fy);
-  const inFy = { gte: new Date(`${range.start}T00:00:00Z`), lte: new Date(`${range.end}T00:00:00Z`) };
+  const inFy = { gte: day(range.start), lte: day(range.end) };
   const soon = addDays(today, 14);
+  const monthStart = startOfMonth(today);
+  const monthEnd = endOfMonth(today);
+  // Deliverable dates feed both the month calendar and the two-week "Next up" list.
+  const datesIn = { gte: day(monthStart), lte: day(monthEnd > soon ? monthEnd : soon) };
 
-  const [deals, attention, invoicesFy, paymentsFy, upcomingDeliverables, dueInvoices, filings, counts] = await Promise.all([
+  const [deals, boardRaw, attention, invoicesFy, paymentsFy, unpaid, deliverables, creatingWork, filings, counts] = await Promise.all([
+    // This FY's deals: the year's numbers and top brands.
     listDeals(ws.id, ws.reminderLeadDays, { fy }),
+    // The board: anything still moving, whatever year it was booked in, plus deals paid this FY.
+    prisma.deal.findMany({
+      where: {
+        workspaceId: ws.id,
+        stage: { not: "LOST" },
+        OR: [
+          { stage: { in: ["INBOUND", "NEGOTIATING", "CONFIRMED", "IN_PRODUCTION", "DELIVERED"] } },
+          { invoices: { some: { status: { in: ["ISSUED", "SENT"] }, paidAt: null } } },
+          { payments: { some: { receivedOn: inFy } } },
+        ],
+      },
+      include: dealInclude,
+      orderBy: [{ bookedOn: "desc" }, { createdAt: "desc" }],
+    }),
     prisma.notification
       .findMany({
         where: { workspaceId: ws.id, resolvedAt: null, severity: { in: ["CRITICAL", "WARN"] } },
@@ -58,22 +86,43 @@ export default async function DashboardPage() {
       // Postgres sorts the enum in declaration order (INFO, WARN, CRITICAL): rank here instead.
       .then((list) => list.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "CRITICAL" ? -1 : 1)).slice(0, 6)),
     prisma.invoice.findMany({ where: { workspaceId: ws.id, status: { in: ["ISSUED", "SENT"] }, issueOn: inFy }, select: { issueOn: true, total: true } }),
-    prisma.payment.findMany({ where: { workspaceId: ws.id, receivedOn: inFy }, select: { receivedOn: true, amount: true, tdsDeducted: true } }),
+    prisma.payment.findMany({
+      where: { workspaceId: ws.id, receivedOn: inFy },
+      select: { dealId: true, receivedOn: true, amount: true, tdsDeducted: true },
+    }),
+    // Every unpaid invoice: the money sentence, who is late, the calendar and Next up.
+    prisma.invoice.findMany({
+      where: { workspaceId: ws.id, status: { in: ["ISSUED", "SENT"] }, paidAt: null, dueOn: { not: null } },
+      select: {
+        id: true,
+        dueOn: true,
+        total: true,
+        settled: true,
+        tdsExpected: true,
+        number: true,
+        brandId: true,
+        brand: {
+          select: {
+            name: true,
+            contacts: { orderBy: [{ isBilling: "desc" }, { createdAt: "asc" }], take: 1, select: { name: true, phone: true } },
+          },
+        },
+        deal: { select: { title: true } },
+      },
+      orderBy: { dueOn: "asc" },
+    }),
     prisma.deliverable.findMany({
       where: {
         workspaceId: ws.id,
-        status: { not: "LIVE" },
-        deal: { stage: { notIn: ["LOST", "INBOUND", "NEGOTIATING"] } },
-        OR: [
-          { draftDueOn: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${soon}T00:00:00Z`) } },
-          { goLiveOn: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${soon}T00:00:00Z`) } },
-        ],
+        deal: { stage: { not: "LOST" } },
+        OR: [{ draftDueOn: datesIn }, { goLiveOn: datesIn }, { wentLiveOn: datesIn }],
       },
-      include: { deal: { select: { id: true, brand: { select: { name: true } } } } },
+      include: { deal: { select: { id: true, stage: true, brand: { select: { name: true } } } } },
     }),
-    prisma.invoice.findMany({
-      where: { workspaceId: ws.id, status: { in: ["ISSUED", "SENT"] }, paidAt: null, dueOn: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${soon}T00:00:00Z`) } },
-      include: { brand: { select: { name: true } } },
+    // What's next for each deal being made, for its board card.
+    prisma.deliverable.findMany({
+      where: { workspaceId: ws.id, status: { not: "LIVE" }, deal: { stage: { in: ["CONFIRMED", "IN_PRODUCTION"] } } },
+      select: { dealId: true, status: true, draftDueOn: true, goLiveOn: true },
     }),
     prisma.taxFiling.findMany({ where: { workspaceId: ws.id }, select: { kind: true, period: true } }),
     Promise.all([
@@ -82,46 +131,300 @@ export default async function DashboardPage() {
     ]),
   ]);
 
+  // ---- Money owed now (all years), the headline sentence and who is late.
+  const open = unpaid
+    .filter((i) => i.total - i.settled > SETTLE_TOLERANCE)
+    .map((i) => ({ ...i, due: dateToISO(i.dueOn)!, outstanding: i.total - i.settled }));
+  // What should land in the bank: outstanding minus the TDS still to be deducted (same rule as the shell).
+  const bankAmount = (i: (typeof open)[number]) => Math.max(0, i.outstanding - (i.settled === 0 ? i.tdsExpected : 0));
+  const expected = open.filter((i) => i.due >= monthStart && i.due <= monthEnd).reduce((s, i) => s + bankAmount(i), 0);
+  const late = open.filter((i) => i.due < today);
+  const lateBrands = new Set(late.map((i) => i.brandId)).size;
+  const outstandingNow = open.reduce((s, i) => s + i.outstanding, 0);
+  const hasDeals = counts[1] > 0;
+
+  // ---- Tax deadlines not yet marked filed, this month through the next two months.
+  const filed = new Set(filings.map((f) => `${f.kind}:${f.period}`));
+  const deadlines = deadlinesBetween(monthStart, addDays(today, 60), taxSettingsOf(ws)).filter((d) => !filed.has(`${d.kind}:${d.period}`));
+
+  // ---- The board.
+  const board = boardRaw.map((d) => toDealRow(d, today, ws.reminderLeadDays));
+  const lastPaid = new Map<string, string>();
+  for (const p of paymentsFy) {
+    const on = dateToISO(p.receivedOn);
+    if ((lastPaid.get(p.dealId) ?? "") < on) lastPaid.set(p.dealId, on);
+  }
+  const nextWork = new Map<string, { on: string; note: string }>();
+  for (const v of creatingWork) {
+    const draft = dateToISO(v.draftDueOn);
+    const golive = dateToISO(v.goLiveOn);
+    const options = [
+      ...(draft && draft >= today && DRAFTING.includes(v.status) ? [{ on: draft, note: `Draft due ${formatDayShort(draft)}` }] : []),
+      ...(golive && golive >= today ? [{ on: golive, note: `Live ${formatDayShort(golive)}` }] : []),
+    ];
+    for (const o of options) if (!nextWork.has(v.dealId) || o.on < nextWork.get(v.dealId)!.on) nextWork.set(v.dealId, o);
+  }
+
+  const amountOf = (d: DealRow) => (d.isBarter ? "Barter" : formatINR(d.amount));
+  const card = (d: DealRow, note: string, tone: BoardCard["tone"]): BoardCard => ({
+    id: d.id,
+    brand: d.brand.name,
+    title: d.title,
+    amount: amountOf(d),
+    note,
+    tone,
+  });
+
+  const talking = board.filter((d) => d.stage === "INBOUND" || d.stage === "NEGOTIATING");
+  const creating = board.filter((d) => d.stage === "CONFIRMED" || d.stage === "IN_PRODUCTION");
+  const RANK: Partial<Record<PayStatus, number>> = { OVERDUE: 0, DUE_SOON: 1, PARTIAL: 2, NOT_INVOICED: 3, AWAITING: 4 };
+  const liveUnpaid = board
+    .filter(
+      (d) =>
+        (d.stage === "DELIVERED" || d.stage === "CLOSED") &&
+        d.payStatus !== "PAID" &&
+        // Nothing to collect on a barter, or on a closed deal that was never invoiced.
+        !(d.payStatus === "NOT_INVOICED" && (d.isBarter || d.stage === "CLOSED")),
+    )
+    .sort(
+      (a, b) =>
+        (RANK[a.payStatus] ?? 9) - (RANK[b.payStatus] ?? 9) ||
+        b.daysLate - a.daysLate ||
+        (a.dueOn ?? a.goLiveOn ?? a.bookedOn).localeCompare(b.dueOn ?? b.goLiveOn ?? b.bookedOn),
+    );
+  const paid = board
+    .filter((d) => (d.stage === "DELIVERED" || d.stage === "CLOSED") && d.payStatus === "PAID" && lastPaid.has(d.id))
+    .sort((a, b) => lastPaid.get(b.id)!.localeCompare(lastPaid.get(a.id)!));
+
+  const liveCard = (d: DealRow, i: number): BoardCard => {
+    const due = d.dueOn ? formatDayShort(d.dueOn) : null;
+    switch (d.payStatus) {
+      case "OVERDUE":
+        // Only the most-late deal pops; more than one hard shadow and nothing stands out.
+        return { ...card(d, `${d.daysLate} day${d.daysLate === 1 ? "" : "s"} late`, "late"), pop: i === 0 };
+      case "DUE_SOON":
+        return card(d, due ? `Due ${due}` : "Due soon", "due");
+      case "PARTIAL":
+        return card(d, `${formatINRCompact(d.outstanding)} due${due ? ` ${due}` : ""}`, "due");
+      case "NOT_INVOICED":
+        return card(d, "Send invoice", "todo");
+      default:
+        return card(d, due ? `Due ${due}` : "Awaiting payment", "plain");
+    }
+  };
+
+  const columns: BoardColumn[] = [
+    {
+      key: "talking",
+      title: "Talking",
+      cards: talking.slice(0, CAP).map((d) => card(d, STAGE_LABEL[d.stage as Stage], "plain")),
+      total: talking.length,
+      empty: "No conversations open",
+      moreHref: "/deals?view=board",
+    },
+    {
+      key: "creating",
+      title: "Creating",
+      cards: creating.slice(0, CAP).map((d) => card(d, nextWork.get(d.id)?.note ?? STAGE_LABEL[d.stage as Stage], "plain")),
+      total: creating.length,
+      empty: "Nothing in production",
+      moreHref: "/deals?view=board",
+    },
+    {
+      key: "live",
+      title: "Live, not paid",
+      tinted: true,
+      cards: liveUnpaid.slice(0, CAP).map(liveCard),
+      total: liveUnpaid.length,
+      empty: "Nobody owes you. Nice.",
+      moreHref: "/payments",
+    },
+    {
+      key: "paid",
+      title: "Paid",
+      cards: paid.slice(0, PAID_CAP).map((d) => card(d, "Paid", "paid")),
+      total: paid.length,
+      empty: "No payments yet this year",
+      moreHref: "/payments",
+    },
+  ];
+
+  // Phone: story circles for the brands in motion, most urgent first.
+  const RING: Record<BoardCard["tone"], string> = {
+    late: "border-late",
+    due: "border-due",
+    todo: "border-foreground",
+    plain: "border-teal",
+    paid: "border-paid",
+  };
+  const storySeen = new Set<string>();
+  const stories: Story[] = [
+    ...liveUnpaid.map((d, i) => {
+      const c = liveCard(d, i);
+      return { id: d.id, brand: d.brand.name, brandId: d.brand.id, status: c.note, ring: RING[c.tone] };
+    }),
+    ...creating.map((d) => ({
+      id: d.id,
+      brand: d.brand.name,
+      brandId: d.brand.id,
+      status: nextWork.get(d.id)?.note ?? "Creating",
+      ring: "border-lilac",
+    })),
+    ...talking.map((d) => ({ id: d.id, brand: d.brand.name, brandId: d.brand.id, status: "Talking", ring: "border-foreground/15" })),
+  ]
+    .filter((s) => {
+      if (storySeen.has(s.brandId)) return false;
+      storySeen.add(s.brandId);
+      return true;
+    })
+    .slice(0, 10);
+
+  // ---- Up to three actions.
+  const worst = late[0];
+  const uninvoiced = board
+    .filter((d) => d.stage === "DELIVERED" && d.payStatus === "NOT_INVOICED" && !d.isBarter)
+    .sort((a, b) => (a.goLiveOn ?? a.bookedOn).localeCompare(b.goLiveOn ?? b.bookedOn))[0];
+  const nextTax = deadlines.find((d) => d.dueOn >= today && d.dueOn <= addDays(today, 30));
+  const interest =
+    worst && ws.msmeRegistered && ws.udyamNumber ? msmeInterest(worst.outstanding, worst.due, today, ws.msmeBankRateBps) : 0;
+  const gstNote = (d: DealRow) =>
+    d.breakdown.igst > 0 ? " with IGST" : d.breakdown.gst > 0 ? " with GST" : "";
+  const actions: HeroActions = {
+    canWrite,
+    late: worst
+      ? {
+          brand: worst.brand.name,
+          // Writers get the invoice page's payment reminder, opened in WhatsApp.
+          href: `/invoices/${worst.id}`,
+          whatsapp:
+            canWrite && worst.number
+              ? whatsappLink(
+                  nudgeDraft({
+                    contactName: worst.brand.contacts[0]?.name ?? null,
+                    senderName: ctx.user.name || ws.name,
+                    number: worst.number,
+                    campaign: worst.deal?.title ?? null,
+                    outstanding: worst.outstanding,
+                    dueOn: worst.due,
+                    today,
+                    msme: { enabled: ws.msmeRegistered, udyam: ws.udyamNumber, bankRateBps: ws.msmeBankRateBps },
+                  }).body,
+                  worst.brand.contacts[0]?.phone,
+                )
+              : null,
+          amount: formatINR(worst.outstanding),
+          daysLate: diffDays(today, worst.due),
+          detail: [worst.deal?.title, `due ${formatDayShort(worst.due)}`, interest >= 100 ? `interest ${formatINR(Math.round(interest / 100) * 100)}` : null]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      : null,
+    invoice:
+      canWrite && uninvoiced
+        ? {
+            brand: uninvoiced.brand.name,
+            href: `/invoices/new?deal=${uninvoiced.id}`,
+            detail: [
+              uninvoiced.goLiveOn ? `Live ${formatDayShort(uninvoiced.goLiveOn)}` : uninvoiced.title,
+              `${formatINR(uninvoiced.breakdown.invoiceTotal)}${gstNote(uninvoiced)}`,
+            ].join(" · "),
+          }
+        : null,
+    tax: nextTax
+      ? {
+          short: `${TAX_KIND_LABEL[nextTax.kind]} ${relativeDay(nextTax.dueOn, today)}`,
+          title: nextTax.title,
+          detail: `Due ${weekdayShort(nextTax.dueOn)}, ${formatDayShort(nextTax.dueOn)} · ${relativeDay(nextTax.dueOn, today)}`,
+        }
+      : null,
+    newDeal: canWrite && !hasDeals,
+  };
+
+  // ---- Month calendar.
+  const events: CalEvent[] = [
+    ...open
+      .filter((i) => i.due >= monthStart && i.due <= monthEnd)
+      .map((i) => ({
+        day: i.due,
+        kind: i.due < today ? ("late" as const) : ("pay" as const),
+        label: `${i.brand.name} payment ${i.due < today ? "late" : "due"}, ${formatINR(i.outstanding)}`,
+        href: `/invoices/${i.id}`,
+      })),
+    ...deliverables.flatMap((v) => {
+      const out: CalEvent[] = [];
+      const label = deliverableLabel(v);
+      const draft = dateToISO(v.draftDueOn);
+      if (draft && draft >= monthStart && draft <= monthEnd && DRAFTING.includes(v.status)) {
+        out.push({ day: draft, kind: "content", label: `${v.deal.brand.name} ${label} draft due`, href: `/deals/${v.dealId}` });
+      }
+      const live = dateToISO(v.wentLiveOn ?? v.goLiveOn);
+      if (live && live >= monthStart && live <= monthEnd) {
+        out.push({
+          day: live,
+          kind: "content",
+          label: `${v.deal.brand.name} ${label} ${v.status === "LIVE" ? "went" : "goes"} live`,
+          href: `/deals/${v.dealId}`,
+        });
+      }
+      return out;
+    }),
+    ...deadlines
+      .filter((d) => d.dueOn <= monthEnd)
+      .map((d) => ({
+        day: d.dueOn,
+        kind: d.dueOn < today ? ("late" as const) : ("tax" as const),
+        label: `${d.title}${d.dueOn < today ? ", not marked filed" : ""}`,
+        href: "/tax",
+      })),
+  ];
+
+  // ---- Next up: the coming fortnight.
+  type Up = { day: string; title: string; sub: string; href: string; tone: string };
+  const upcoming: Up[] = [
+    ...deliverables
+      .filter((v) => v.status !== "LIVE" && v.deal.stage !== "INBOUND" && v.deal.stage !== "NEGOTIATING")
+      .flatMap((v) => {
+        const out: Up[] = [];
+        const draft = dateToISO(v.draftDueOn);
+        if (draft && draft >= today && draft <= soon && DRAFTING.includes(v.status)) {
+          out.push({ day: draft, title: v.deal.brand.name, sub: `${deliverableLabel(v)} draft due`, href: `/deals/${v.dealId}`, tone: CAL_DOT.content });
+        }
+        const golive = dateToISO(v.goLiveOn);
+        if (golive && golive >= today && golive <= soon) {
+          out.push({ day: golive, title: v.deal.brand.name, sub: `${deliverableLabel(v)} goes live`, href: `/deals/${v.dealId}`, tone: CAL_DOT.content });
+        }
+        return out;
+      }),
+    ...open
+      .filter((i) => i.due >= today && i.due <= soon)
+      .map((i) => ({ day: i.due, title: i.brand.name, sub: `${formatINR(i.outstanding)} payment due`, href: `/invoices/${i.id}`, tone: CAL_DOT.pay })),
+    ...deadlines
+      .filter((d) => d.dueOn >= today && d.dueOn <= soon)
+      .map((d) => ({ day: d.dueOn, title: d.title, sub: "Tax deadline", href: "/tax", tone: CAL_DOT.tax })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+
+  // ---- The year's numbers.
   const live = deals.filter((d) => d.stage !== "LOST");
   const booked = live.filter((d) => !["INBOUND", "NEGOTIATING"].includes(d.stage));
   const lockedValue = booked.reduce((s, d) => s + d.amount, 0);
   const netReceivable = booked.reduce((s, d) => s + d.breakdown.netReceivable, 0);
   const received = paymentsFy.reduce((s, p) => s + p.amount, 0);
   const tds = paymentsFy.reduce((s, p) => s + p.tdsDeducted, 0);
-  const outstanding = live.reduce((s, d) => s + d.outstanding, 0);
-  const overdue = live.filter((d) => d.payStatus === "OVERDUE");
-  const dueThisWeek = live.filter((d) => d.dueOn && !d.dueIsExpected && d.payStatus !== "PAID" && d.dueOn >= today && d.dueOn <= addDays(today, 7));
-
-  // Next up: the coming fortnight.
-  const filed = new Set(filings.map((f) => `${f.kind}:${f.period}`));
-  type Up = { day: string; title: string; sub: string; href: string; tone: string };
-  const upcoming: Up[] = [
-    ...upcomingDeliverables.flatMap((v) => {
-      const out: Up[] = [];
-      const draft = dateToISO(v.draftDueOn);
-      if (draft && draft >= today && draft <= soon && ["NOT_STARTED", "DRAFTING", "CHANGES"].includes(v.status)) {
-        out.push({ day: draft, title: v.deal.brand.name, sub: `${deliverableLabel(v)} draft due`, href: `/deals/${v.dealId}`, tone: "bg-sent" });
-      }
-      const golive = dateToISO(v.goLiveOn);
-      if (golive && golive >= today && golive <= soon) {
-        out.push({ day: golive, title: v.deal.brand.name, sub: `${deliverableLabel(v)} goes live`, href: `/deals/${v.dealId}`, tone: "bg-foreground" });
-      }
-      return out;
-    }),
-    ...dueInvoices.map((i) => ({
-      day: dateToISO(i.dueOn)!,
-      title: i.brand.name,
-      sub: `${formatINR(Math.max(0, i.total - i.settled))} payment due`,
-      href: `/invoices/${i.id}`,
-      tone: "bg-due",
-    })),
-    ...deadlinesBetween(today, soon, taxSettingsOf(ws))
-      .filter((d) => !filed.has(`${d.kind}:${d.period}`))
-      .map((d) => ({ day: d.dueOn, title: d.title, sub: "Tax deadline", href: "/tax", tone: "bg-tax" })),
-  ].sort((a, b) => a.day.localeCompare(b.day));
+  const stats: Stat[] = [
+    { k: "Booked this FY", v: formatINRCompact(lockedValue), sub: `${booked.length} deal${booked.length === 1 ? "" : "s"}`, href: "/deals" },
+    { k: "Net receivable", v: formatINRCompact(netReceivable), sub: "after agency fee and TDS", href: "/deals" },
+    { k: "Received", v: formatINRCompact(received), sub: `${formatINR(tds)} TDS to claim`, href: "/payments", tone: "text-paid-ink" },
+    {
+      k: "Outstanding",
+      v: formatINRCompact(outstandingNow),
+      sub: lateBrands ? `${lateBrands} brand${lateBrands === 1 ? "" : "s"} late` : "nothing late",
+      href: lateBrands ? "/payments?status=OVERDUE" : "/payments",
+      tone: lateBrands ? "text-late-ink" : undefined,
+    },
+  ];
 
   const months = fyMonths(fy);
-  const columns = months.map((m) => ({
+  const chart = months.map((m) => ({
     key: m,
     label: formatMonthShort(m),
     title: formatMonthShort(m) + ` ${m.slice(0, 4)}`,
@@ -129,10 +432,6 @@ export default async function DashboardPage() {
     ghost: invoicesFy.filter((i) => dateToISO(i.issueOn).startsWith(m)).reduce((s, i) => s + i.total, 0),
   }));
 
-  const pipeline = STAGES.filter((s) => s !== "LOST" && s !== "CLOSED").map((s) => {
-    const list = live.filter((d) => d.stage === s);
-    return { stage: s, count: list.length, value: list.reduce((x, d) => x + d.amount, 0) };
-  });
   const brandTotals = Object.values(
     booked.reduce<Record<string, { id: string; name: string; value: number }>>((acc, d) => {
       acc[d.brand.id] = acc[d.brand.id] ?? { id: d.brand.id, name: d.brand.name, value: 0 };
@@ -147,56 +446,53 @@ export default async function DashboardPage() {
   const setup = [
     { done: Boolean(ws.legalName && ws.addressLine1 && ws.stateCode), label: "Add your business details", href: "/settings/business" },
     { done: Boolean(ws.bankAccountNumber || ws.upiId), label: "Add bank or UPI details for invoices", href: "/settings/invoicing" },
-    { done: counts[1] > 0, label: "Add your first deal", href: "/deals/new" },
+    { done: hasDeals, label: "Add your first deal", href: "/deals/new" },
     { done: counts[0] > 0, label: "Issue your first invoice", href: "/invoices/new" },
   ];
   const setupDone = setup.filter((s) => s.done).length;
-  const first = (ctx.user.name?.trim() || ctx.email).split(/[\s@]/)[0];
-  const name = first.charAt(0).toUpperCase() + first.slice(1);
 
-  const statusLine =
-    live.length === 0
-      ? "Your ledger is empty. Add a deal and the money math, due dates and reminders follow."
-      : `${booked.length} brand deal${booked.length === 1 ? "" : "s"} on the books this year${overdue.length ? ` · ${overdue.length} overdue` : ""}${dueThisWeek.length ? ` · ${dueThisWeek.length} due this week` : ""}.`;
+  const lateLine =
+    lateBrands === 0 ? null : lateBrands === 1 ? "One brand is late." : `${NUMBER_WORDS[lateBrands] ?? lateBrands} brands are late.`;
+  const rupees = Math.round(expected / 100) * 100;
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <PageHeader
-        eyebrow={
-          <>
-            <span className="tally text-paid" />
-            {formatDay(today)} · FY {fy}
-          </>
-        }
-        title={
-          <>
-            {greeting()}, <em>{name}.</em>
-          </>
-        }
-        description={statusLine}
-        actions={
-          can(ctx.role, "write") && (
-            <>
-              <Button render={<Link href="/payments?record=1" />} variant="outline">
-                <Wallet /> Record payment
-              </Button>
-              <Button render={<Link href="/deals/new" />}>
-                <Plus /> New deal
-              </Button>
-            </>
-          )
-        }
-      />
+      <BrandStories stories={stories} className="md:hidden" />
+
+      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_19.5rem] lg:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-cols-[minmax(0,1fr)_23.75rem]">
+        <div className="min-w-0 space-y-5">
+          <div>
+            <p className="text-muted-foreground text-sm font-semibold">
+              {weekdayShort(today)}, {formatDay(today)}
+            </p>
+            <h1 className="headline mt-1.5 text-[1.875rem] leading-[1.08] sm:text-[2.5rem] lg:text-[2.875rem] xl:text-[3.25rem]">
+              {rupees > 0 ? (
+                <>
+                  <span className="whitespace-nowrap">{formatINR(rupees)}</span> is on its way this month.
+                </>
+              ) : (
+                <>Nothing is due this month.</>
+              )}{" "}
+              <em className={cn("block", lateLine && "late")}>
+                {lateLine ?? (hasDeals ? "Nothing is late." : "Let’s add your first deal.")}
+              </em>
+            </h1>
+          </div>
+          <ActionButtons a={actions} className="hidden lg:flex" />
+          <ActionCards a={actions} className="lg:hidden" />
+          {hasDeals && <StatStrip stats={stats} variant="inline" className="hidden lg:flex" />}
+        </div>
+        <MonthCalendar today={today} events={events} className="hidden md:block" />
+      </div>
 
       {setupDone < setup.length && (
-        <section className="bg-card relative overflow-hidden rounded-2xl border p-6 sm:p-7">
-          <div aria-hidden className="bg-ruled pointer-events-none absolute inset-y-0 right-0 w-1/2 mask-[linear-gradient(to_left,black,transparent)]" />
-          <div className="relative flex flex-wrap items-start justify-between gap-6">
+        <section aria-labelledby="setup-title" className="bg-card rounded-[22px] border-[1.5px] p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-6">
             <div className="max-w-md space-y-2">
               <div className="label-caps">
                 Setup · {setupDone} of {setup.length}
               </div>
-              <h2 className="headline text-2xl">
+              <h2 id="setup-title" className="headline text-2xl">
                 Four steps to clean <em>books.</em>
               </h2>
               <p className="text-muted-foreground text-sm leading-relaxed">
@@ -209,20 +505,20 @@ export default async function DashboardPage() {
                   <Link
                     href={s.href}
                     className={cn(
-                      "group flex items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-colors",
-                      s.done ? "bg-muted/40 text-muted-foreground" : "bg-background hover:border-foreground/30",
+                      "group flex items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-3 text-sm font-semibold transition-colors",
+                      s.done ? "bg-muted/50 text-muted-foreground" : "bg-background hover:border-foreground/40",
                     )}
                   >
                     <span
                       className={cn(
-                        "grid size-6 shrink-0 place-items-center rounded-full font-mono text-[0.6875rem]",
-                        s.done ? "bg-paid text-white" : "shadow-[inset_0_0_0_1px_var(--border)]",
+                        "grid size-6 shrink-0 place-items-center rounded-full text-[0.6875rem] font-bold",
+                        s.done ? "bg-paid text-background" : "bg-brand text-brand-foreground",
                       )}
                     >
-                      {s.done ? <Check className="size-3.5" /> : i + 1}
+                      {s.done ? <Check className="size-3.5" aria-label="Done" /> : i + 1}
                     </span>
                     <span className={cn("flex-1", s.done && "line-through")}>{s.label}</span>
-                    {!s.done && <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />}
+                    {!s.done && <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />}
                   </Link>
                 </li>
               ))}
@@ -231,66 +527,40 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { k: "Locked deal value", v: lockedValue, sub: `${booked.length} deal${booked.length === 1 ? "" : "s"} this FY`, href: "/deals" },
-          { k: "Net receivable", v: netReceivable, sub: "after agency fee and TDS", href: "/deals" },
-          { k: "Received", v: received, sub: `${formatINR(tds)} TDS to claim`, href: "/payments", tone: "text-paid-ink" },
-          {
-            k: "Outstanding",
-            v: outstanding,
-            sub: overdue.length ? `${overdue.length} overdue` : "nothing late",
-            href: overdue.length ? "/payments?status=OVERDUE" : "/payments",
-            tone: overdue.length ? "text-late-ink" : undefined,
-          },
-        ].map((t) => (
-          <Spotlight key={t.k} className="rounded-2xl" color="var(--brand)">
-            <Link href={t.href} className="bg-card group flex h-full min-h-32 flex-col justify-between rounded-2xl border p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="label-caps">{t.k}</span>
-                <ArrowUpRight className="text-muted-foreground size-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
-              </div>
-              <div>
-                <div className={cn("text-[1.6rem] leading-none font-semibold tracking-tight sm:text-[2rem]", t.tone)}>
-                  {formatINRCompact(t.v)}
-                </div>
-                <div className="text-muted-foreground mt-2 text-xs">{t.sub}</div>
-              </div>
-            </Link>
-          </Spotlight>
-        ))}
-      </section>
+      {board.length > 0 && <DealBoard columns={columns} />}
+
+      {hasDeals && <StatStrip stats={stats} variant="grid" className="lg:hidden" />}
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Section
           className="lg:col-span-3"
           title="Needs your attention"
           action={
-            <Link href="/reminders" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium">
-              All reminders <ArrowUpRight className="size-3.5" />
+            <Link href="/reminders" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-bold">
+              All reminders <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           }
           bodyClassName="p-0 sm:p-0"
         >
           {attention.length === 0 ? (
-            <div className="mx-5 mb-5 flex items-center gap-3 rounded-xl bg-[color-mix(in_oklch,var(--paid)_9%,transparent)] px-3.5 py-3 text-sm sm:mx-6 sm:mb-6">
-              <CheckCircle2 className="text-paid size-5 shrink-0" />
+            <div className="bg-paid/10 mx-5 mb-5 flex items-center gap-3 rounded-[16px] px-3.5 py-3 text-sm sm:mx-6 sm:mb-6">
+              <CheckCircle2 className="text-paid-ink size-5 shrink-0" aria-hidden />
               <span>
-                <span className="font-medium">All clear.</span> <span className="text-muted-foreground">Nothing urgent is waiting on you.</span>
+                <span className="font-bold">All clear.</span> <span className="text-muted-foreground">Nothing urgent is waiting on you.</span>
               </span>
             </div>
           ) : (
-            <ul className="divide-y border-t">
+            <ul className="divide-y-[1.5px] border-t-[1.5px]">
               {attention.map((n) => (
                 <li key={n.id}>
-                  <Link href={n.href ?? "/reminders"} className="hover:bg-accent/50 flex items-start gap-3 px-5 py-3 transition-colors sm:px-6">
-                    <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.severity === "CRITICAL" ? "bg-late" : "bg-due")} />
+                  <Link href={n.href ?? "/reminders"} className="hover:bg-muted/60 flex items-start gap-3 px-5 py-3.5 transition-colors sm:px-6">
+                    <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.severity === "CRITICAL" ? "bg-late" : "bg-due")} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm">
-                        <span className="font-semibold">{n.subject}</span>{" "}
-                        <span className={n.severity === "CRITICAL" ? "text-late-ink" : "text-due-ink"}>· {n.title}</span>
+                        <span className="font-bold">{n.subject}</span>{" "}
+                        <span className={cn("font-semibold", n.severity === "CRITICAL" ? "text-late-ink" : "text-due-ink")}>· {n.title}</span>
                       </span>
-                      <span className="text-muted-foreground block truncate text-xs">{n.detail}</span>
+                      <span className="text-muted-foreground mt-0.5 block truncate text-xs">{n.detail}</span>
                     </span>
                     {n.dueOn && <span className="figure text-muted-foreground shrink-0 text-xs">{formatDayShort(n.dueOn)}</span>}
                   </Link>
@@ -304,75 +574,63 @@ export default async function DashboardPage() {
           {upcoming.length === 0 ? (
             <p className="text-muted-foreground px-5 pb-6 text-sm sm:px-6">Nothing scheduled in the next two weeks.</p>
           ) : (
-            <ol className="divide-y border-t">
-              {upcoming.slice(0, 7).map((u, i) => (
-                <li key={i}>
-                  <Link href={u.href} className="hover:bg-accent/50 flex items-center gap-3 px-5 py-3 transition-colors sm:px-6">
-                    <span className="figure w-14 shrink-0 text-xs">
-                      <span className="text-foreground block">{formatDayShort(u.day)}</span>
-                      <span className="text-muted-foreground">{diffDays(u.day, today) === 0 ? "today" : `in ${diffDays(u.day, today)}d`}</span>
-                    </span>
-                    <span className={cn("size-2 shrink-0 rounded-full", u.tone)} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{u.title}</span>
-                      <span className="text-muted-foreground block truncate text-xs">{u.sub}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+            <ol className="divide-y-[1.5px] border-t-[1.5px]">
+              {upcoming.slice(0, 7).map((u, i) => {
+                const n = diffDays(u.day, today);
+                return (
+                  <li key={i}>
+                    <Link href={u.href} className="hover:bg-muted/60 flex items-center gap-3 px-5 py-3 transition-colors sm:px-6">
+                      <span className="bg-muted grid w-11 shrink-0 place-items-center rounded-[12px] py-1.5 leading-none">
+                        <span className="font-display text-[1.0625rem] font-semibold">{Number(u.day.slice(8))}</span>
+                        <span className="text-muted-foreground mt-0.5 text-[0.625rem] font-bold uppercase">{formatMonthShort(u.day)}</span>
+                      </span>
+                      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", u.tone)} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold">{u.title}</span>
+                        <span className="text-muted-foreground block truncate text-xs">{u.sub}</span>
+                      </span>
+                      <span className="text-muted-foreground shrink-0 text-xs font-semibold">{n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n}d`}</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ol>
           )}
         </Section>
       </div>
 
-      <Section title="Money in, month by month" description={`FY ${fy}: what reached your bank against what you invoiced. Hover a month for figures.`}>
-        <ColumnChart columns={columns} valueLabel="Received" ghostLabel="Invoiced" ariaLabel={`Received and invoiced by month, FY ${fy}`} thinLabels />
-      </Section>
-
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-5">
         <Section
-          title="Pipeline"
-          action={
-            <Link href="/deals?view=board" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium">
-              Board <ArrowUpRight className="size-3.5" />
-            </Link>
-          }
+          className="lg:col-span-3"
+          title="Money in, month by month"
+          description={`FY ${fy}: what reached your bank against what you invoiced. Hover a month for figures.`}
         >
-          <ul className="space-y-2.5">
-            {pipeline.map((p) => (
-              <li key={p.stage} className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2">
-                  <span className="figure bg-muted grid h-6 min-w-6 place-items-center rounded-md px-1.5 text-xs">{p.count}</span>
-                  {STAGE_LABEL[p.stage as Stage]}
-                </span>
-                <Money paise={p.value} className={cn("text-sm", p.value === 0 && "text-muted-foreground")} />
-              </li>
-            ))}
-          </ul>
+          <ColumnChart columns={chart} valueLabel="Received" ghostLabel="Invoiced" ariaLabel={`Received and invoiced by month, FY ${fy}`} thinLabels />
         </Section>
         <Section
+          className="lg:col-span-2"
           title="Top brands this year"
           action={
-            <Link href="/brands" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium">
-              All brands <ArrowUpRight className="size-3.5" />
+            <Link href="/brands" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-bold">
+              All brands <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           }
         >
           {brandTotals.length === 0 ? (
             <p className="text-muted-foreground text-sm">No booked deals yet.</p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-3.5">
               {brandTotals.map((b) => (
                 <li key={b.id}>
-                  <Link href={`/brands/${b.id}`} className="flex items-center gap-3">
-                    <BrandMonogram name={b.name} className="size-7 rounded-lg text-[0.5625rem]" />
+                  <Link href={`/brands/${b.id}`} className="group flex items-center gap-3">
+                    <BrandMonogram name={b.name} className="size-8 rounded-[10px] text-[0.625rem]" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="truncate font-medium">{b.name}</span>
+                        <span className="truncate font-bold group-hover:underline">{b.name}</span>
                         <Money paise={b.value} className="text-muted-foreground shrink-0 text-xs" />
                       </span>
-                      <span className="bg-muted mt-1.5 block h-1 overflow-hidden rounded-full">
-                        <span className="bg-chart-ink block h-full rounded-full" style={{ width: `${(b.value / topValue) * 100}%` }} />
+                      <span className="bg-muted mt-1.5 block h-1.5 overflow-hidden rounded-full">
+                        <span className="bg-brand block h-full rounded-full" style={{ width: `${(b.value / topValue) * 100}%` }} />
                       </span>
                     </span>
                   </Link>

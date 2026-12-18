@@ -1,5 +1,5 @@
-import { AppSidebar } from "@/components/shell/app-sidebar";
-import { AppTopbar } from "@/components/shell/app-topbar";
+import { AppTopbar, SectionTabs } from "@/components/shell/app-topbar";
+import { TabBar } from "@/components/shell/tab-bar";
 import type { ShellData } from "@/components/shell/types";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { can, pageCtx, ROLE_LABEL } from "@/lib/auth";
@@ -49,17 +49,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <TooltipProvider delay={300}>
-      <div className="bg-canvas min-h-dvh shell:flex">
-        <AppSidebar shell={shell} />
-        <div className="min-w-0 flex-1 shell:py-2 shell:pr-2">
-          <div
-            id="app-panel"
-            className="bg-background flex min-h-dvh flex-col shell:h-[calc(100dvh-1rem)] shell:min-h-0 shell:overflow-y-auto shell:rounded-2xl shell:shadow-[0_0_0_1px_var(--border),0_1px_3px_0_rgb(40_30_10/0.04),0_12px_32px_-12px_rgb(40_30_10/0.1)]"
-          >
-            <AppTopbar shell={shell} />
-            <main className="flex-1 px-4 pt-7 pb-20 sm:px-6 shell:px-10 shell:pt-10">{children}</main>
-          </div>
-        </div>
+      <div className="bg-background flex min-h-dvh flex-col">
+        <AppTopbar shell={shell} />
+        <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 pt-5 pb-32 sm:px-6 desk:px-8 desk:pt-6 desk:pb-20">
+          <SectionTabs />
+          {children}
+        </main>
+        <TabBar shell={shell} />
       </div>
     </TooltipProvider>
   );

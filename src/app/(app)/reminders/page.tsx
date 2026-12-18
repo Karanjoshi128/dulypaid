@@ -70,7 +70,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
   const overdue = items.filter((r) => r.category === "OVERDUE").length;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         eyebrow="Reminders"
         title={

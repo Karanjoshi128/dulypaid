@@ -10,17 +10,17 @@ import {
 
 type Tone = "late" | "due" | "paid" | "sent" | "muted" | "brand" | "ink";
 
-const TONE: Record<Tone, { dot: string; text: string; live?: boolean }> = {
-  late: { dot: "text-late", text: "text-late-ink" },
-  due: { dot: "text-due", text: "text-due-ink" },
-  paid: { dot: "text-paid", text: "text-paid-ink" },
-  sent: { dot: "text-sent", text: "text-sent-ink" },
-  muted: { dot: "text-muted-foreground/45", text: "text-muted-foreground" },
-  brand: { dot: "text-brand", text: "text-brand-ink" },
-  ink: { dot: "text-foreground", text: "text-foreground" },
+const TONE: Record<Tone, { dot: string; text: string; fill: string }> = {
+  late: { dot: "text-late", text: "text-late-ink", fill: "bg-late/12 dark:bg-late/18" },
+  due: { dot: "text-due", text: "text-due-ink", fill: "bg-due/18 dark:bg-due/16" },
+  paid: { dot: "text-paid", text: "text-paid-ink", fill: "bg-paid/12 dark:bg-paid/16" },
+  sent: { dot: "text-sent", text: "text-sent-ink", fill: "bg-sent/10 dark:bg-sent/18" },
+  muted: { dot: "text-muted-foreground/50", text: "text-muted-foreground", fill: "bg-muted dark:bg-muted" },
+  brand: { dot: "text-brand", text: "text-brand-ink", fill: "bg-brand/12 dark:bg-brand/16" },
+  ink: { dot: "text-foreground", text: "text-foreground", fill: "bg-foreground/[0.07] dark:bg-foreground/10" },
 };
 
-/** A pill with a tally dot: the one status shape used everywhere. */
+/** A tinted pill with a status dot: the one status shape used everywhere. */
 export function StatusPill({
   tone,
   children,
@@ -36,7 +36,8 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "bg-card inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.6875rem] font-medium whitespace-nowrap shadow-[0_0_0_1px_var(--border)]",
+        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold whitespace-nowrap",
+        t.fill,
         t.text,
         className,
       )}
@@ -99,31 +100,37 @@ export function DeliverablePill({ status, className }: { status: string; classNa
   );
 }
 
-// A warm, ledger-friendly palette for brand monograms, picked by name hash.
-const MONO = ["#d9472b", "#1b7a5a", "#3768d8", "#a2662b", "#7b4fd1", "#c03a6b", "#2f7f95", "#5b6b2a"];
-
-export function monogramColor(name: string): string {
+// Brand tiles: eight pastel/ink pairs (`.tint-0`…`.tint-7` in globals.css), picked by name hash.
+export function tintIndex(name: string): number {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return MONO[h % MONO.length];
+  return h % 8;
 }
 
-export function BrandMonogram({ name, className }: { name: string; className?: string }) {
+/** Tint class for anything brand-coloured (monograms, deal headers). */
+export function brandTint(name: string): string {
+  return `tint-${tintIndex(name)}`;
+}
+
+export function initialsFor(name: string): string {
   const words = name
     .trim()
     .split(/\s+/)
     .filter((w) => /^[\p{L}\p{N}]/u.test(w));
-  const initials = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2)).toUpperCase();
+  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2)).toUpperCase();
+}
+
+export function BrandMonogram({ name, className }: { name: string; className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-[10px] font-mono text-xs font-semibold tracking-wide text-white shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1),inset_0_1px_0_0_rgb(255_255_255/0.2)]",
+        "tint-bg grid size-9 shrink-0 place-items-center rounded-[11px] text-xs font-extrabold tracking-wide",
+        brandTint(name),
         className,
       )}
-      style={{ backgroundColor: monogramColor(name) }}
     >
-      {initials}
+      {initialsFor(name)}
     </span>
   );
 }

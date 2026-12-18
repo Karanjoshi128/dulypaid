@@ -41,7 +41,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
   const problems = sellerProblems(ws);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <PageHeader
         back={fromDeal ? { href: `/deals/${fromDeal.dealId}`, label: fromDeal.dealTitle ?? "Deal" } : { href: "/invoices", label: "Invoices" }}
         eyebrow="New invoice"

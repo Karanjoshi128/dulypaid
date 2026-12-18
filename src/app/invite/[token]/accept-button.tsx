@@ -12,8 +12,9 @@ export function AcceptInviteButton({ token }: { token: string }) {
   const router = useRouter();
   return (
     <Button
+      variant="brand"
       size="xl"
-      className="w-full"
+      className="shadow-pop pop-press w-full border-2 dark:border-foreground/90"
       disabled={pending}
       onClick={() =>
         start(async () => {

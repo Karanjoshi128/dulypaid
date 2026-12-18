@@ -82,9 +82,9 @@ export function OnboardingForm({
         <div className="space-y-2">
           <div className="label-caps">You&apos;ve been invited</div>
           {invites.map((i) => (
-            <div key={i.token} className="bg-card flex items-center gap-3 rounded-xl border p-3">
+            <div key={i.token} className="bg-card flex items-center gap-3 rounded-[18px] border-[1.5px] p-3">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{i.workspaceName}</div>
+                <div className="truncate text-sm font-bold">{i.workspaceName}</div>
                 <div className="text-muted-foreground text-xs">as {i.role.toLowerCase()}</div>
               </div>
               <Button
@@ -181,8 +181,9 @@ export function OnboardingForm({
 
         <Button
           type="submit"
+          variant="brand"
           size="xl"
-          className="group w-full"
+          className="group shadow-pop pop-press w-full border-2 dark:border-foreground/90"
           disabled={pending || !name.trim() || !handle || handleState?.ok === false}
         >
           {pending ? <Loader2 className="animate-spin" /> : null}

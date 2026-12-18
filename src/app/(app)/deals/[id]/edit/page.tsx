@@ -51,7 +51,7 @@ export default async function EditDealPage({ params }: { params: Promise<{ id: s
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <PageHeader
         back={{ href: `/deals/${deal.id}`, label: deal.title }}
         eyebrow={`Edit · ${deal.brand.name}`}

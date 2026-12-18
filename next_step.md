@@ -101,16 +101,19 @@ is 18.75% a year. The schema default is now 625 (was 550).
 - [ ] Existing workspaces: Settings → Defaults → "RBI bank rate" → 6.25%.
 
 **Audit.** 47 routes × 5 widths × light/dark plus interactions and 26 form flows. The only issue, the red count
-badges in dark mode (3.35:1), is fixed in `app-sidebar.tsx` and re-verified (0 problems).
+badges in dark mode (3.35:1), was fixed in the old sidebar and re-verified (0 problems). The sidebar
+was later replaced by the Studio top bar.
 
 **Figma** (account dndesignsbfg@gmail.com):
 - Current UI, every screen as editable layers: https://www.figma.com/design/VeIkDMeoRyrCJZBKoWfjmw
 - Five redesign drafts, plus the UX research and the top 15 fixes: https://www.figma.com/design/62MUSCWtotqryeJdtnVHjh
 
 UI next steps, in this order (details on page 00 of the drafts file):
-- [ ] Pick a direction (recommended: D1 as the base, with D2's phone patterns and D5's payable invoice page).
+- [x] Pick a direction: **D4 Studio**, chosen 18 Dec 2026 and built the same day (`UI_STUDIO_PLAN.md`).
 - [ ] Deal page: the main button follows the money state (Raise invoice → Send reminder → Chase payment → Record payment).
-- [ ] Invoice: WhatsApp share, hosted page with UPI QR and bank details, "opened" tracking.
+  The overdue case is done: "Nudge <contact> on WhatsApp" on the deal page and the dashboard.
+- [ ] Invoice: hosted page with UPI QR and bank details, "opened" tracking. (WhatsApp nudge is done; an
+  invoice-page WhatsApp share is not.)
 - [ ] Onboarding: ask for the latest brand deal first; ask for State and GST at the first invoice.
-- [ ] Today page: one action button per row; collapse the KPI cards into one strip.
+- [x] Today page: action buttons from real data; the KPI cards are now one strip.
 - [ ] Reminders: a "Chasing" tab that shows what goes to brands and when.
