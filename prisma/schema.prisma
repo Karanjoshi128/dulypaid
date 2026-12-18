@@ -139,7 +139,7 @@ model Workspace {
 
   // Reminders and tax
   reminderLeadDays Int     @default(5)
-  msmeBankRateBps  Int     @default(550)
+  msmeBankRateBps  Int     @default(625) // RBI Bank Rate, 6.25% since 4 Dec 2026 (repo 6.00% + 0.25%)
   trackAdvanceTax  Boolean @default(true)
   itrDueOn         String  @default("07-31") // MM-DD
   gstStateCategory String? // "X" or "Y" for QRMP GSTR-3B (22nd / 24th); derived from state when null

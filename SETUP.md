@@ -19,8 +19,10 @@ order: each one hands a value to the next.
 
 ## 1. Domain
 
-Done: **`dulypaid.in`**, registered on GoDaddy. Every step below uses it. Turn auto-renew off and move it to a
-cheaper registrar (Porkbun or Spaceship) before the first renewal; see [next_step.md](next_step.md).
+Done: **`dulypaid.in`**, registered on GoDaddy, with its DNS on **Cloudflare** (free plan). Every step below uses it,
+and every "add the DNS records" step means **Cloudflare → dulypaid.in → DNS → Records**, not GoDaddy. Turn
+auto-renew off and move the registration to a cheaper registrar (Porkbun or Spaceship) before the first renewal;
+Cloudflare Registrar doesn't sell `.in`. See [next_step.md](next_step.md).
 
 ## 2. Supabase
 
@@ -43,8 +45,10 @@ cheaper registrar (Porkbun or Spaceship) before the first renewal; see [next_ste
 5. **Auth → URL Configuration.**
    - Site URL: `https://dulypaid.in`
    - Redirect URLs: `https://dulypaid.in/auth/callback`, `http://localhost:3000/auth/callback`
-6. **Auth → Email Templates → Magic Link.** Sign-in uses a **6-digit code**, not a link, because mail scanners
-   burn single-use links. Replace the template body with:
+6. **Auth → Emails → Magic link or OTP.** Supabase only lets you edit templates once custom SMTP is on, so do
+   this step after [Resend](#3-resend-email). Until then the default email sends a sign-in link, which also works.
+   Sign-in uses a **6-digit code**, not a link, because mail scanners burn single-use links. Set the subject to
+   `Your Dulypaid sign-in code` and replace the template body with:
    ```html
    <h2>Your sign-in code</h2>
    <p>Enter this code to sign in to Dulypaid:</p>
@@ -60,8 +64,9 @@ cheaper registrar (Porkbun or Spaceship) before the first renewal; see [next_ste
 
 Supabase's built-in email is limited to **2 emails an hour**, so this step is required for real users.
 
-1. Sign up at [resend.com](https://resend.com) → **Domains** → add `dulypaid.in` and add the DNS records it
-   shows (at your registrar). Wait for "Verified".
+1. Sign up at [resend.com](https://resend.com) → **Domains** → add `dulypaid.in` (region **Tokyo**, the closest
+   to India) and add the DNS records it shows in **Cloudflare → DNS → Records**. Skip Resend's optional `_dmarc`
+   record: the domain already has one, and two DMARC records make both invalid. Wait for "Verified".
 2. **API Keys** → create one with "Sending access". Put it in `RESEND_API_KEY`.
 3. `EMAIL_FROM="Dulypaid <hello@dulypaid.in>"` (any address on the verified domain).
 4. **Send Supabase's sign-in codes through Resend**, using either option:

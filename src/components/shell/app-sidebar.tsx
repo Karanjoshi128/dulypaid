@@ -81,7 +81,7 @@ export function NavList({
                         )}
                       />
                       {badge > 0 && compact && (
-                        <span className="bg-late absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full px-1 font-mono text-[0.5625rem] font-semibold text-white shell-xl:hidden">
+                        <span className="bg-late absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full px-1 font-mono text-[0.5625rem] font-semibold text-white dark:text-background shell-xl:hidden">
                           {badge > 99 ? "99" : badge}
                         </span>
                       )}
@@ -90,7 +90,7 @@ export function NavList({
                     {badge > 0 && (
                       <span
                         className={cn(
-                          "bg-late relative grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-[0.625rem] font-semibold text-white",
+                          "bg-late relative grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-[0.625rem] font-semibold text-white dark:text-background",
                           compact && "hidden shell-xl:grid",
                         )}
                       >

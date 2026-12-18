@@ -1,7 +1,7 @@
 # Dulypaid: next steps
 
-The domain **`dulypaid.in`** is bought (GoDaddy). This is the order to launch in. Tick items off as you go.
-The detailed clicks for step 4 are in [SETUP.md](SETUP.md).
+The domain **`dulypaid.in`** is bought (GoDaddy) and its DNS is managed on Cloudflare. This is the order to launch
+in. Tick items off as you go. The detailed clicks for step 5 are in [SETUP.md](SETUP.md).
 
 ## 1. Rename and logo ✅ done
 
@@ -16,25 +16,41 @@ The detailed clicks for step 4 are in [SETUP.md](SETUP.md).
 - [ ] Trademark on [IP India](https://ipindia.gov.in): file in **class 42** (software as a service). About ₹4,500 per
       class with Udyam or startup registration. Several "duly" domains were registered in 2026, so file early.
 
-## 3. Email that can receive replies (you, ~20 min)
+## 3. Move DNS to Cloudflare ✅ done (28 Oct 2026)
+
+The domain stays registered at GoDaddy; only its DNS moves. Cloudflare Registrar doesn't sell `.in`.
+
+- [x] Added `dulypaid.in` to Cloudflare (Free plan) and deleted GoDaddy's parked-page records. `_dmarc` kept.
+- [x] GoDaddy nameservers changed to `faye.ns.cloudflare.com` and `rayden.ns.cloudflare.com`. DNSSEC was off.
+- [x] Cloudflare shows the domain active; the `.in` registry serves the Cloudflare nameservers.
+- From here on, every DNS record goes in **Cloudflare → DNS → Records**, never in GoDaddy.
+
+## 4. Email that can receive replies (you, ~20 min)
 
 Resend only *sends* email. To receive mail at `support@dulypaid.in` and `hello@dulypaid.in`:
 
 - [ ] Create a free **Zoho Mail** account (or Google Workspace) for `dulypaid.in`.
-- [ ] Add its MX, SPF and DKIM records in **GoDaddy → DNS**. They don't clash with Resend, which sends from a subdomain.
+- [ ] Add its MX, SPF and DKIM records in **Cloudflare → DNS**. They don't clash with Resend, which sends from a
+      subdomain.
 - [ ] Send a test mail to `support@dulypaid.in` and check it arrives.
 
-## 4. Go live (you click, ~1 hour; follow [SETUP.md](SETUP.md))
+Simpler alternative: Cloudflare **Email Routing** (free) forwards `support@` and `hello@` to your Gmail. You can read
+everything there; replying *as* `support@` then needs Gmail's "Send mail as" pointed at Resend's SMTP.
+
+## 5. Go live (you click, ~1 hour; follow [SETUP.md](SETUP.md))
 
 1. [ ] **Supabase** (region Mumbai): create the project, copy the database URLs and keys into `.env.local`, run
        `pnpm db:push`, set the auth URLs to `https://dulypaid.in`, and paste the 6-digit-code email template.
-2. [ ] **Resend:** add the domain `dulypaid.in`, then add the DNS records it shows in **GoDaddy → DNS**. Connect
+2. [ ] **Resend:** add the domain `dulypaid.in`, then add the DNS records it shows in **Cloudflare → DNS**. Connect
        Resend to Supabase so sign-in codes go through it.
 3. [ ] **Backblaze B2** (deal files): create a private bucket and an application key, put the four `S3_*` values in
        `.env.local`, then run `node --env-file=.env.local scripts/b2-setup.mjs` once. Steps: SETUP.md, "File storage on
        Backblaze B2". Without it, files go to Supabase Storage.
-4. [ ] **Vercel:** push the code to a private GitHub repo, import it, deploy, then add `dulypaid.in` and
-       `www.dulypaid.in` under Domains and add the records Vercel shows in **GoDaddy → DNS**.
+4. [x] **Vercel:** done 28 Oct 2026. Code is at github.com/Karanjoshi128/dulypaid (public) and deployed, with
+       `dulypaid.in` live on HTTPS. In Cloudflare, `@` and `www` are CNAMEs to `a9adea73dfa159ea.vercel-dns-017.com`,
+       **DNS only** (grey cloud), because the orange-cloud proxy blocks Vercel's HTTPS certificate. `www` and
+       `dulypaid.vercel.app` redirect to `dulypaid.in`.
+       Sign-in and data don't work until step 1 (Supabase) is done and its keys are in Vercel.
 5. [ ] **Environment variables in Vercel:**
    - `APP_URL=https://dulypaid.in`
    - `EMAIL_FROM="Dulypaid <hello@dulypaid.in>"`
@@ -45,13 +61,13 @@ Resend only *sends* email. To receive mail at `support@dulypaid.in` and `hello@d
    - `NEXT_PUBLIC_LEGAL_ENTITY`, `NEXT_PUBLIC_LEGAL_ADDRESS`, `NEXT_PUBLIC_GRIEVANCE_OFFICER`,
      `NEXT_PUBLIC_LEGAL_JURISDICTION`: shown on the legal pages; Razorpay checks them during KYC.
 
-## 5. Before you charge anyone
+## 6. Before you charge anyone
 
 - [ ] **Razorpay:** finish business KYC, create the plans (₹299 a month, ₹2,999 a year), and add the webhook
       `https://dulypaid.in/api/billing/webhook`. Until then everyone gets every feature as "early access".
 - [ ] **Vercel Pro** ($20 a month). The free Hobby plan doesn't allow commercial use.
 
-## 6. Launch checks (Claude)
+## 7. Launch checks (Claude)
 
 - [ ] Run the Playwright audits in `scripts/qa/` against `https://dulypaid.in`.
 - [ ] Sign in with a real email code, send yourself a test invoice email, and check the morning digest.
@@ -61,5 +77,40 @@ Resend only *sends* email. To receive mail at `support@dulypaid.in` and `hello@d
 
 - [ ] **GoDaddy auto-renew off.** The ₹99 was the first year only; GoDaddy renews `.in` at roughly ₹899–1,240.
 - [ ] **About a month before it expires, transfer `dulypaid.in` to Porkbun (₹746/yr) or Spaceship (₹569/yr).**
-      A `.in` transfer includes a free 1-year extension, so you only pay their renewal price.
+      A `.in` transfer includes a free 1-year extension, so you only pay their renewal price. After the transfer,
+      check the nameservers still point at Cloudflare.
 - [ ] Optional: also register `dulypaid.co.in` (Porkbun, ₹553/yr) so nobody takes the look-alike.
+
+## 8. From the 18 Dec 2026 review (hosting, audit, UI drafts)
+
+**Hosting: stay on Vercel.** The new AWS Amplify (Nov 2026) has a $0 Basic plan, but it caps functions at
+60 seconds, has no built-in cron (our daily reminders need one), stops serving when a monthly cap is hit, and needs
+a paid AWS account. Vercel Hobby bans commercial use, so move to Vercel Pro before the first Razorpay charge.
+
+- [ ] Deploy the uncommitted `vercel.json` change: `"regions": ["bom1"]` runs functions in Mumbai, next to the
+      database. Today they run in Washington (iad1), which is why database pages take 1.4–3.2 s to start.
+- [ ] Vercel Pro: set a spend limit, and consider Vercel Schedules with the Asia/Kolkata time zone for the cron.
+
+**Security: Next.js 16.4.3 → 16.4.6 (uncommitted).** 16.4.3 has 7 moderate advisories (cache leaks, HttpOnly cookie
+exposure on Edge routes, image-optimizer SVG bypass), fixed in 16.4.5+. `next build` now stops on this. Build and
+51 unit tests pass on 16.4.6.
+
+**MSME interest rate.** RBI raised the repo rate to 6.00% on 4 Dec 2026, so the Bank Rate is 6.25% and MSME interest
+is 18.75% a year. The schema default is now 625 (was 550).
+- [ ] Run `pnpm db:push` so new workspaces get 6.25%.
+- [ ] Existing workspaces: Settings → Defaults → "RBI bank rate" → 6.25%.
+
+**Audit.** 47 routes × 5 widths × light/dark plus interactions and 26 form flows. The only issue, the red count
+badges in dark mode (3.35:1), is fixed in `app-sidebar.tsx` and re-verified (0 problems).
+
+**Figma** (account dndesignsbfg@gmail.com):
+- Current UI, every screen as editable layers: https://www.figma.com/design/VeIkDMeoRyrCJZBKoWfjmw
+- Five redesign drafts, plus the UX research and the top 15 fixes: https://www.figma.com/design/62MUSCWtotqryeJdtnVHjh
+
+UI next steps, in this order (details on page 00 of the drafts file):
+- [ ] Pick a direction (recommended: D1 as the base, with D2's phone patterns and D5's payable invoice page).
+- [ ] Deal page: the main button follows the money state (Raise invoice → Send reminder → Chase payment → Record payment).
+- [ ] Invoice: WhatsApp share, hosted page with UPI QR and bank details, "opened" tracking.
+- [ ] Onboarding: ask for the latest brand deal first; ask for State and GST at the first invoice.
+- [ ] Today page: one action button per row; collapse the KPI cards into one strip.
+- [ ] Reminders: a "Chasing" tab that shows what goes to brands and when.

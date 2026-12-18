@@ -21,7 +21,7 @@ VIEWPORTS = {"small": (360, 740), "phone": (390, 844), "tablet": (768, 1024), "l
 # Sign-in uses the dev-only login cookie (Supabase unconfigured; on a production
 # build also UNSAFE_DEV_AUTH=1 with a localhost APP_URL).
 COOKIE = "dulypaid_dev_email"
-ADMIN = os.environ.get("QA_ADMIN_EMAIL", "dndesignsbfg@gmail.com")
+ADMIN = os.environ.get("QA_ADMIN_EMAIL", "joshikaran.work@gmail.com")
 EMAIL = {"new": "qa.fresh@example.com", "validate": "qa.validate@example.com", "demo": "demo@example.com", "admin": ADMIN}
 
 if not AXE.exists():

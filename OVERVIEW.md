@@ -772,7 +772,8 @@ duplicate them. When the condition clears they resolve themselves; if it comes b
 ### 14.5 MSME interest
 
 For Udyam-registered creators, an overdue invoice earns compound interest with monthly rests at
-three times the RBI bank rate (a setting, default 5.5%, so 16.5% a year). It appears in overdue
+three times the RBI bank rate (a setting, default 6.25% since RBI's 4 Dec 2026 policy, so 18.75% a
+year). It appears in overdue
 reminders, payment-reminder emails and the invoice's MSME notice.
 
 ### 14.6 Emails Dulypaid sends
