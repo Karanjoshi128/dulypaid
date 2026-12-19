@@ -7,7 +7,6 @@ import { APP_NAME, APP_SLOGAN, CONTACT_EMAIL, LEGAL_ENTITY } from "@/lib/brand";
 
 const NAV = [
   { href: "/#how", label: "How it works" },
-  { href: "/#features", label: "Features" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQ" },
 ];
@@ -56,8 +55,6 @@ const FOOTER: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Product",
     links: [
       { href: "/#how", label: "How it works" },
-      { href: "/#features", label: "Features" },
-      { href: "/#calculator", label: "Deal calculator" },
       { href: "/c/aanya-demo", label: "Sample media kit" },
       { href: "/#pricing", label: "Pricing" },
       { href: "/#faq", label: "FAQ" },

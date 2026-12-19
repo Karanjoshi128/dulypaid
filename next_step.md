@@ -131,5 +131,17 @@ Full list in [LAUNCH_PLAN.md](LAUNCH_PLAN.md). In short:
 - Production: schema pushed, and `joshikaran.work@gmail.com` (platform admin) owns the seeded "Aanya Kapoor"
   workspace (`/c/aanya-demo` is the sample media kit the landing links to).
 
+## 10. 19 Dec 2026: landing redesign (R2)
+
+- After two rounds of drafts (L1 to L5, then reference-based R1 to R5, all in Figma file `62MUSCWtotqryeJdtnVHjh`),
+  Karan picked **R2, modelled on Gumroad's layout** in Dulypaid colours: hairline header, outlined bento, the
+  invoice → pay link → nudge → paid loop, one giant ₹86,400, pricing, FAQ, dark footer.
+- Built into `src/app/page.tsx`. Styles are in `src/components/marketing/landing/landing.css`, all scoped to `.lp`.
+  Space Grotesk is loaded on this page only. The page stays light even in dark mode.
+- Money figures come from `computeBreakdown`, prices and limits from `src/lib/plans.ts`, and the early-access copy
+  switches on `features.billing()`.
+- The old landing mockups (`mockups.tsx`, `money-bar.tsx`, `media-kit-mock.tsx`) were removed, and so were the
+  `#features` and `#calculator` links in the shared header and footer.
+
 Still needs Karan: Razorpay keys, R2 key rotation before `S3_*` goes to Vercel, `NEXT_PUBLIC_LEGAL_*`, a support
 inbox, Turnstile keys (optional), Vercel Pro before charging.

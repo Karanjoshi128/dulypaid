@@ -1,29 +1,19 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Check, Plus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
-import { MediaKitMock } from "@/components/marketing/media-kit-mock";
-import { computeBreakdown } from "@/lib/finance";
-import { MoneyBar } from "@/components/marketing/landing/money-bar";
-import {
-  BrandLinkMock,
-  DealsBoardMock,
-  ExampleTag,
-  InquiryToDealMock,
-  LandedSticker,
-  OpenedToast,
-  PayPageCard,
-  ReminderLadderMock,
-  TaxCalendarMock,
-  WhatsAppPhone,
-} from "@/components/marketing/landing/mockups";
-import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
+import { Space_Grotesk } from "next/font/google";
+import { LogoMark, Wordmark } from "@/components/brand/logo";
+import { QR_PATH } from "@/components/marketing/landing/qr-path";
+import { APP_DESCRIPTION, APP_NAME, APP_SLOGAN, CONTACT_EMAIL, LEGAL_ENTITY } from "@/lib/brand";
 import { features } from "@/lib/env";
-import { LIMITS, PRICES } from "@/lib/plans";
+import { computeBreakdown } from "@/lib/finance";
 import { formatINR } from "@/lib/money";
-import { cn } from "@/lib/utils";
+import { LIMITS, PRICES } from "@/lib/plans";
+import "@/components/marketing/landing/landing.css";
+
+// Landing layout follows Gumroad's (hairline header, outlined bento, one giant number), in Dulypaid colours.
+// Styles live in landing.css, scoped to .lp, so nothing here leaks into the app.
+const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: `${APP_NAME} · Brand deals, GST invoices and payment reminders for Indian creators`,
@@ -31,531 +21,683 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const SOLO = computeBreakdown({ amount: 10_000_000, agencyFeeBps: 0, agencyFeeMode: "DEDUCTED", tdsBps: 1000, gstBps: 1800, supplyType: "INTRA" });
+// The worked example: a ₹1,00,000 deal, 20% manager's cut, 18% GST, 10% TDS.
+const DEAL = computeBreakdown({
+  amount: 10_000_000,
+  agencyFeeBps: 2000,
+  agencyFeeMode: "DEDUCTED",
+  tdsBps: 1000,
+  gstBps: 1800,
+  supplyType: "INTRA",
+});
 
-const LEAKS = [
-  { n: "01", title: "Brands pay late.", body: "Day 30 becomes day 60, and nobody tells you." },
-  { n: "02", title: "TDS goes unclaimed.", body: "10% is cut from every payment. Most creators never claim it back." },
-  { n: "03", title: "Tax dates slip by.", body: "Miss a GST date and the late fee outlives the deal." },
-];
-
-const STEPS = [
-  { n: "01", img: "/landing/invoice.png", title: "Add the deal", body: "Brand, fee and due date. Done in a minute." },
-  { n: "02", img: "/landing/chat.png", title: "Send the invoice", body: "A GST invoice with a link the brand pays from." },
-  { n: "03", img: "/landing/coin.png", title: "Get paid", body: "We remind you, and you nudge them, till it lands." },
-];
-
-const DOES = [
-  "Works out TDS, GST and your manager's cut",
-  "Makes numbered GST invoices",
-  "Reminds you before and after due dates",
-  "Exports everything for your CA",
-];
-
-const DOESNT = [
-  "Hold your money. Brands pay you directly",
-  "Take a cut of your deals",
-  "Message a brand without you pressing send",
-  "Show your income on your media kit",
-];
-
-const FAQ: [string, string][] = [
-  [
-    "Is it really free?",
-    `Yes. Up to ${LIMITS.FREE.activeDeals} open deals and ${LIMITS.FREE.invoicesPerMonth} invoices a month, no card. During early access, everything is free.`,
-  ],
-  [
-    "How do brands pay me?",
-    `Straight to your UPI or bank account, from the invoice link. ${APP_NAME} never touches the money.`,
-  ],
-  [
-    "Do I need GST registration?",
-    "No. Without it, invoices go out without GST and the GST dates stay hidden.",
-  ],
-  [
-    "My manager takes a cut. Does it handle that?",
-    "Yes. Your manager or CA can also join your account with their own login.",
-  ],
-  [
-    "Is my data safe?",
-    "It's stored in India, behind your sign-in. Money data is never public. Export or delete it any time.",
-  ],
-];
+const IMG = {
+  coin: { src: "/landing/coin.png", width: 512, height: 453 },
+  chat: { src: "/landing/chat.png", width: 467, height: 512 },
+  calendar: { src: "/landing/calendar.png", width: 512, height: 504 },
+  invoice: { src: "/landing/invoice.png", width: 512, height: 457 },
+} as const;
 
 export default function HomePage() {
-  const signedIn = false;
-  const primary = { href: "/login", label: "Start free" };
   const billingLive = features.billing();
+  const freeLine = billingLive ? "Free plan, ₹0 forever" : "Free during early access";
+  const year = new Date().getFullYear();
+
+  const faq: [string, string][] = [
+    [
+      `Is ${APP_NAME} free?`,
+      billingLive
+        ? `Yes. Free is ₹0 forever, with ${LIMITS.FREE.activeDeals} open deals and ${LIMITS.FREE.invoicesPerMonth} invoices a month. No card needed.`
+        : "Yes. Free is ₹0 forever, and during early access everything in Pro is free too. No card needed.",
+    ],
+    [
+      "How do brands pay me?",
+      `Directly, by UPI or bank transfer from your pay link. ${APP_NAME} never holds your money or takes a commission.`,
+    ],
+    ["Do I need GST registration?", "No. Without it, invoices go out without GST and the GST dates stay hidden."],
+    [
+      "My manager takes a cut. Does that work?",
+      "Yes. Add their cut to a deal and see what reaches you. On Pro, your manager can join your team.",
+    ],
+    ["Is my data safe?", "Your data is stored in India, in Mumbai. Nothing reaches a brand unless you press send."],
+  ];
 
   return (
-    <div className="bg-background text-foreground min-h-dvh overflow-x-clip">
-      <SiteHeader signedIn={signedIn} />
+    <div className={`lp ${grotesk.variable}`}>
+      <header className="top">
+        <Link className="logo" href="/" aria-label={`${APP_NAME} home`}>
+          <LogoMark size={32} />
+          <Wordmark className="wm" />
+        </Link>
+        <nav className="nav" aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <Link className="login" href="/login">
+          Log in
+        </Link>
+        <Link className="hcta" href="/login">
+          Start free
+        </Link>
+      </header>
+
       <main>
-        {/* ---------------------------------------------------------------- Hero */}
-        <section aria-labelledby="hero-title" className="relative">
-          <Wrap className="grid items-center gap-x-10 gap-y-14 pt-8 pb-16 sm:pt-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] lg:pt-14 lg:pb-24">
-            <div className="max-w-[40rem]">
-              <p className="animate-rise inline-flex items-center gap-2 rounded-full bg-[#ffe1ec] px-3.5 py-1.5 text-[0.8125rem] font-bold text-[#a3164a] dark:bg-[#3a1626] dark:text-[#ffb3cd]">
-                <span className="bg-brand size-1.5 rounded-full" aria-hidden />
-                Early access · free for up to {LIMITS.FREE.activeDeals} open deals
-              </p>
-              <h1
-                id="hero-title"
-                className="headline animate-rise mt-6 text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.98] tracking-[-0.035em] [&_em]:text-[#f23d7e] dark:[&_em]:text-[#ff5c95]"
-                style={{ animationDelay: "60ms" }}
-              >
-                Stop chasing brands for your <em>money.</em>
-              </h1>
-              <p
-                className="text-muted-foreground animate-rise mt-6 max-w-[34rem] text-lg leading-relaxed text-pretty sm:text-xl"
-                style={{ animationDelay: "120ms" }}
-              >
-                Send a GST invoice with a pay link. {APP_NAME} reminds the brand until the money lands.
-              </p>
-              <div className="animate-rise mt-8 flex flex-col gap-3 min-[26rem]:flex-row" style={{ animationDelay: "180ms" }}>
-                <Button
-                  render={<Link href={primary.href} />}
-                  variant="brand"
-                  size="xl"
-                  className="shadow-pop pop-press border-foreground h-14 border-2 px-8 text-[1.0625rem]"
-                >
-                  {primary.label}
-                  <ArrowRight className="size-[1.125rem]" strokeWidth={2.4} />
-                </Button>
-                <Button render={<Link href="#how" />} variant="outline" size="xl" className="h-14 border-2 px-7 text-[1.0625rem]">
-                  See how it works
-                  <ArrowDown className="size-[1.125rem]" />
-                </Button>
-              </div>
-              <ul className="text-muted-foreground animate-rise mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold" style={{ animationDelay: "240ms" }}>
-                {["No card needed", "Made for Indian tax", "Works on your phone"].map((t) => (
-                  <li key={t} className="flex items-center gap-1.5">
-                    <Check className="text-paid-ink size-4" strokeWidth={3} /> {t}
-                  </li>
-                ))}
-              </ul>
+        {/* ------------------------------------------------------------ Hero */}
+        <section className="hero" aria-labelledby="hero-title">
+          {(["t1", "t2", "t3", "t4"] as const).map((t) => (
+            <div key={t} className={`tile ${t}`} aria-hidden>
+              <MarkGlyph />
             </div>
-
-            {/* The product, doing the job: pay page, the nudge, the brand opening it, the money landing. */}
-            {/* Reading order, left to right: the pay page the brand gets, the nudge that carries it, the toast when
-                they open it, the money landing. Nothing covers the QR or the amount. */}
-            <div className="relative mx-auto w-full max-w-[38rem] lg:mx-0 lg:justify-self-end">
-              <div className="relative mx-auto h-[29rem] w-full sm:h-[37rem]">
-                <PayPageCard className="animate-rise absolute inset-x-0 top-0 mx-auto w-[calc(100%-0.75rem)] max-w-[21rem] sm:right-auto sm:mx-0 sm:top-4 sm:w-[22rem] sm:max-w-full sm:-rotate-[1.5deg]" />
-                <OpenedToast
-                  className="animate-rise absolute top-[6.5rem] right-1 z-10 hidden rotate-[2deg] sm:flex"
-                  style={{ animationDelay: "140ms" }}
-                />
-                <WhatsAppPhone
-                  className="animate-rise absolute top-[11.5rem] right-0 z-20 hidden rotate-[3deg] sm:block"
-                  style={{ animationDelay: "220ms" }}
-                />
-                <LandedSticker
-                  className="animate-rise absolute right-3 bottom-0 z-30 w-[14rem] rotate-[-2deg] sm:right-auto sm:bottom-6 sm:left-6 sm:w-[15rem] sm:rotate-[-3deg]"
-                  style={{ animationDelay: "320ms" }}
-                />
-                <span
-                  className="pop-sm animate-rise absolute right-6 bottom-0 z-30 hidden rotate-[3deg] rounded-full bg-[#b9a6ff] px-4 py-2 text-[0.9375rem] font-extrabold text-[#25170e] sm:block"
-                  style={{ animationDelay: "400ms" }}
-                >
-                  &ldquo;Payment kab aayega?&rdquo; Sorted.
-                </span>
-              </div>
-              <ExampleTag className="absolute -bottom-8 left-1/2 -translate-x-1/2" />
-            </div>
-          </Wrap>
-        </section>
-
-        {/* ---------------------------------------------------------------- Where the money leaks */}
-        <section aria-labelledby="leaks-title">
-          <Wrap className="grid items-center gap-12 py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16 lg:py-28">
-            <div>
-              <Kicker>The problem</Kicker>
-              <h2 id="leaks-title" className="headline mt-4 max-w-[16ch] text-4xl sm:text-5xl lg:text-[3.5rem]">
-                Where a creator&apos;s money leaks.
-              </h2>
-              <p className="text-muted-foreground mt-5 max-w-lg text-lg leading-relaxed">
-                DMs, a Word invoice, a spreadsheet, and &ldquo;just following up&rdquo;.
-              </p>
-              <Image
-                src="/landing/problem.png"
-                alt=""
-                width={1200}
-                height={806}
-                sizes="(min-width: 1024px) 40vw, 90vw"
-                className="mt-8 hidden h-auto w-full max-w-md lg:block"
-              />
-            </div>
-            <ol className="space-y-4">
-              {LEAKS.map((l) => (
-                <li key={l.n} className="bg-card flex gap-5 rounded-[22px] border-[1.5px] p-5 sm:p-7">
-                  <span className="figure-display text-brand-ink text-2xl leading-none">{l.n}</span>
-                  <div>
-                    <h3 className="font-display text-xl leading-snug font-semibold tracking-[-0.015em] sm:text-2xl">{l.title}</h3>
-                    <p className="text-muted-foreground mt-2 leading-relaxed">{l.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Wrap>
-        </section>
-
-        {/* ---------------------------------------------------------------- How it works */}
-        <section id="how" aria-labelledby="how-title" className="bg-canvas scroll-mt-20">
-          <Wrap className="py-20 lg:py-28">
-            <div className="mx-auto max-w-2xl text-center">
-              <Kicker center>How it works</Kicker>
-              <h2 id="how-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                Every brand deal, from DM to <em>bank.</em>
-              </h2>
-            </div>
-            <ol className="relative mt-14 grid gap-5 md:grid-cols-3 md:gap-6">
-              <span
-                aria-hidden
-                className="absolute top-[4.25rem] right-[16%] left-[16%] hidden border-t-2 border-dashed border-[var(--color-input)] md:block"
-              />
-              {STEPS.map((s) => (
-                <li key={s.n} className="bg-card relative flex items-center gap-4 rounded-[22px] border-[1.5px] p-5 md:block md:p-7 md:text-center">
-                  <Image src={s.img} alt="" width={512} height={512} className="size-16 shrink-0 object-contain md:mx-auto md:size-28" />
-                  <div>
-                    <div className="figure text-muted-foreground text-sm font-bold md:mt-4">{s.n}</div>
-                    <h3 className="font-display mt-0.5 text-xl font-semibold tracking-[-0.015em] md:mt-1 md:text-2xl">{s.title}</h3>
-                    <p className="text-muted-foreground mt-1 leading-relaxed md:mx-auto md:mt-2 md:max-w-xs">{s.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Wrap>
-        </section>
-
-        {/* ---------------------------------------------------------------- Feature rows */}
-        <section id="features" aria-labelledby="features-title" className="scroll-mt-20">
-          <Wrap className="py-20 lg:py-28">
-            <div className="max-w-2xl">
-              <Kicker>What it does</Kicker>
-              <h2 id="features-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                Everything after &ldquo;yes&rdquo; to a brand.
-              </h2>
-            </div>
-
-            <div className="mt-16 space-y-20 lg:mt-20 lg:space-y-28">
-              <FeatureRow
-                eyebrow="Deals"
-                title={<>Every deal on one board.</>}
-                body="See who's paid, who's late, and what you'll take home."
-                visual={<DealsBoardMock />}
-              />
-              <FeatureRow
-                flip
-                eyebrow="Get paid"
-                title={<>A link brands can pay from.</>}
-                body="UPI QR, bank details and the PDF on one page. You see when they open it."
-                visual={
-                  <div className="flex justify-center py-2">
-                    <BrandLinkMock className="rotate-[-1deg]" />
-                  </div>
-                }
-              />
-              <FeatureRow
-                eyebrow="Reminders"
-                title={<>Polite on day one. Firm by day thirty.</>}
-                body="Ready-to-send nudges on email and WhatsApp. You press send."
-                visual={<ReminderLadderMock className="mx-auto max-w-[30rem]" />}
-              />
-              <FeatureRow
-                flip
-                eyebrow="Tax"
-                title={<>Never miss a tax date.</>}
-                body="GST, TDS and advance tax dates in one calendar, with what's due."
-                visual={<TaxCalendarMock className="mx-auto max-w-[28rem]" />}
-              />
-              <FeatureRow
-                eyebrow="Media kit"
-                title={<>A media kit with your own link.</>}
-                body="Brands see your audience and rates. Their inquiries land in your deals."
-                visual={
-                  <div className="relative flex justify-center">
-                    <MediaKitMock className="rotate-2" />
-                    <InquiryToDealMock className="absolute bottom-10 -left-2 -rotate-3 sm:left-2" />
-                  </div>
-                }
-                cta={
-                  <Link href="/c/aanya-demo" className="text-foreground inline-flex items-center gap-1.5 font-bold underline-offset-4 hover:underline">
-                    See a sample media kit <ArrowRight className="size-4" />
-                  </Link>
-                }
-              />
-            </div>
-          </Wrap>
-        </section>
-
-        {/* ---------------------------------------------------------------- Calculator */}
-        <section id="calculator" aria-labelledby="calc-title" className="bg-canvas scroll-mt-20">
-          <Wrap className="grid items-center gap-12 py-20 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16 lg:py-28">
-            <div>
-              <Kicker>Try it</Kicker>
-              <h2 id="calc-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                Where your ₹1 lakh actually goes.
-              </h2>
-              <p className="text-muted-foreground mt-5 max-w-lg text-lg leading-relaxed text-pretty">
-                {formatINR(SOLO.netReceivable)} reaches your bank. {formatINR(SOLO.tds)} is TDS you can claim back. Add
-                your manager&apos;s cut and watch it change.
-              </p>
-            </div>
-            <MoneyBar />
-          </Wrap>
-        </section>
-
-        {/* ---------------------------------------------------------------- Pricing */}
-        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20">
-          <Wrap className="py-20 lg:py-28">
-            <div className="mx-auto max-w-2xl text-center">
-              <Kicker center>Pricing</Kicker>
-              <h2 id="pricing-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                Simple pricing. Free to start.
-              </h2>
-              <p className="text-muted-foreground mt-4 text-lg">
-                {billingLive
-                  ? "Start free. Upgrade when you outgrow it."
-                  : `Everything is free while ${APP_NAME} is in early access. These are the prices after.`}
-              </p>
-            </div>
-            <div className="mx-auto mt-12 grid max-w-4xl gap-5 md:grid-cols-2 md:items-stretch">
-              <PlanCard
-                name="Free"
-                price="₹0"
-                period="forever"
-                lines={[
-                  `${LIMITS.FREE.activeDeals} open deals at a time`,
-                  `${LIMITS.FREE.invoicesPerMonth} GST invoices a month`,
-                  "Pay links, reminders and tax calendar",
-                  "Media kit",
-                ]}
-                cta={primary}
-              />
-              <PlanCard
-                featured
-                name="Pro"
-                ctaLabel={billingLive ? undefined : "Try Pro free"}
-                price={formatINR(PRICES.monthly)}
-                period={`a month, or ${formatINR(PRICES.yearly)} a year`}
-                lines={[
-                  "Unlimited deals and invoices",
-                  "Invoices and nudges emailed for you",
-                  "Files and contracts on every deal",
-                  "Your manager and CA on the team",
-                ]}
-                cta={primary}
-              />
-            </div>
-            <p className="text-muted-foreground mt-6 text-center text-sm">
-              Prices exclude GST. Cancel any time.
+          ))}
+          <div className="wrap hero-in">
+            <h1 id="hero-title">
+              Brand deals,
+              <br />
+              paid on time.
+            </h1>
+            <p className="sub">
+              {APP_NAME} makes the GST invoice, gives the brand a pay link, and drafts every nudge until you&apos;re paid.
             </p>
-          </Wrap>
+            <div className="cta-row">
+              <Link className="btn" href="/login">
+                Start free
+              </Link>
+              <a className="tlink" href="#how">
+                See how it works
+              </a>
+            </div>
+            <TrustLine freeLine={freeLine} />
+          </div>
         </section>
 
-        {/* ---------------------------------------------------------------- Trust */}
-        <section aria-labelledby="trust-title" className="bg-canvas">
-          <Wrap className="py-20 lg:py-28">
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+        {/* ------------------------------------------------------------ Bento */}
+        <section className="wrap" aria-label={`What ${APP_NAME} does`}>
+          <div className="bento">
+            <article className="card k-a">
+              <div className="col">
+                <h2 className="h3">Send one pay link</h2>
+              </div>
+              <div className="col">
+                <p>UPI, bank details and the PDF in one page. See when the brand opens it.</p>
+              </div>
+
+              <div
+                className="win pay"
+                role="img"
+                aria-label={`Example pay link for invoice AK/26-27/003, ${formatINR(DEAL.invoiceTotal)}, overdue by 13 days`}
+              >
+                <WinBar />
+                <div className="pay-b">
+                  <div>
+                    <div className="lbl">Invoice AK/26-27/003</div>
+                    <div className="who">Aanya Kapoor to Glowkind</div>
+                    <div className="lbl">Diwali glow edit</div>
+                    <div className="amt num">{formatINR(DEAL.invoiceTotal)}</div>
+                    <span className="chip c-late">Overdue by 13 days</span>
+                    <div className="lbl" style={{ marginTop: 8 }}>
+                      Due 6 Dec 2026
+                    </div>
+                  </div>
+                  <div>
+                    <div className="qr">
+                      <svg viewBox="-1 -1 27 27" shapeRendering="crispEdges">
+                        <path fill="#25170e" d={QR_PATH} />
+                      </svg>
+                    </div>
+                    <div className="qr-c">Any UPI app</div>
+                  </div>
+                </div>
+                <div className="pay-f">
+                  <span className="mb">Download PDF</span>
+                  <span className="mb dark">I&apos;ve paid</span>
+                </div>
+              </div>
+              <div className="win act" aria-hidden>
+                <ul>
+                  <li>
+                    <span className="dot" style={{ background: "var(--mari)" }} />
+                    <span>
+                      <b>Riya</b> opened your pay link
+                    </span>
+                  </li>
+                  <li>
+                    <span className="dot" style={{ background: "var(--paid)" }} />
+                    <span>
+                      <b>Riya</b> tapped I&apos;ve paid, with UTR
+                    </span>
+                  </li>
+                </ul>
+                <div className="act-f">
+                  <span>Lands in your bank</span>
+                  <strong className="num">{formatINR(DEAL.bankCredit)}</strong>
+                </div>
+              </div>
+              <span className="sticker st-a">No commission</span>
+            </article>
+
+            <article className="card k-b">
               <div>
-                <Kicker>Straight answers</Kicker>
-                <h2 id="trust-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                  What we do, and what we don&apos;t.
-                </h2>
-                <p className="text-muted-foreground mt-5 max-w-md text-lg leading-relaxed">
-                  Made in India. No ads, and we never touch your money.
-                </p>
-                <Image src="/landing/calendar.png" alt="" width={512} height={504} className="mt-8 hidden size-32 object-contain lg:block" />
+                <h2 className="h3">Every deal, at a glance</h2>
+                <p>See what is sent, opened, overdue or paid.</p>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TrustList title={`${APP_NAME} does`} items={DOES} good />
-                <TrustList title={`${APP_NAME} doesn't`} items={DOESNT} />
+              <div className="win list" role="img" aria-label="Example deal list">
+                <WinBar />
+                <DealRow name="Glowkind" value="₹94,400" chip="c-late" label="Overdue" />
+                <DealRow name="Northpeak Audio" value="₹60,000" chip="c-due" label="Due 23 Dec" />
+                <DealRow name="Paperfold" value="₹35,000" chip="c-paid" label="Paid" />
+                <DealRow name="Zeno Fitness" value="₹1,50,000" chip="c-new" label="Creating" />
               </div>
-            </div>
-          </Wrap>
+            </article>
+
+            <article className="card k-c">
+              <h2 className="h3">Money goes straight to you</h2>
+              <ul className="checks">
+                <li>
+                  <Tick pink />
+                  Brands pay your UPI or bank directly.
+                </li>
+                <li>
+                  <Tick pink />
+                  No commission, on any plan.
+                </li>
+                <li>
+                  <Tick pink />
+                  Nothing reaches a brand until you press send.
+                </li>
+              </ul>
+            </article>
+
+            <article className="card k-d">
+              <div className="col">
+                <h2 className="h3">Brands come to you</h2>
+              </div>
+              <div className="col">
+                <p>A free media kit page where brands send you inquiries.</p>
+                <Link className="tlink" href="/c/aanya-demo">
+                  See a sample media kit
+                </Link>
+              </div>
+              <div className="note small" aria-hidden>
+                dulypaid.in/c/aanya-demo
+                <svg width="28" height="20" viewBox="0 0 28 20">
+                  <path d="M2 4c8-4 18-2 22 10" fill="none" stroke="#25170e" strokeWidth="1.5" strokeLinecap="round" />
+                  <path
+                    d="M19 11l5 4 2-6"
+                    fill="none"
+                    stroke="#25170e"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <div className="win kit" role="img" aria-label="Example media kit for Aanya Kapoor">
+                <WinBar />
+                <div className="kit-b">
+                  <div className="kit-h">
+                    <div className="av">AK</div>
+                    <div>
+                      <b>Aanya Kapoor</b>
+                      <span>Beauty &amp; skincare · Mumbai</span>
+                    </div>
+                  </div>
+                  <div className="thumbs">
+                    <div className="th" style={{ background: "var(--pink-t)" }}>
+                      <Pic img={IMG.coin} sizes="64px" />
+                    </div>
+                    <div className="th" style={{ background: "var(--teal-t)" }}>
+                      <Pic img={IMG.chat} sizes="64px" />
+                    </div>
+                    <div className="th" style={{ background: "var(--mari-t)" }}>
+                      <Pic img={IMG.calendar} sizes="64px" />
+                    </div>
+                  </div>
+                  <span className="mb dark">Send an inquiry</span>
+                </div>
+              </div>
+              <div className="win inq" aria-hidden>
+                <div className="ib">
+                  <span className="chip c-new">New inquiry</span>
+                  <b>Sunday Brew</b>wants to talk about a deal.
+                </div>
+              </div>
+            </article>
+          </div>
         </section>
 
-        {/* ---------------------------------------------------------------- FAQ */}
-        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20">
-          <Wrap className="grid gap-10 py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:py-28">
-            <div>
-              <Kicker>FAQ</Kicker>
-              <h2 id="faq-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                Questions, answered.
-              </h2>
-              <p className="text-muted-foreground mt-5 max-w-sm leading-relaxed">
-                Something else?{" "}
-                <Link href="/contact" className="text-foreground font-bold underline underline-offset-4">
-                  Ask us
-                </Link>
-                .
-              </p>
+        {/* ------------------------------------------------------------ The loop */}
+        <section className="sec" id="how" aria-labelledby="how-title">
+          <div className="wrap">
+            <h2 className="h2" id="how-title">
+              Payment kab aayega?
+            </h2>
+            <p className="lead">The question every creator asks. Here is the loop that answers it.</p>
+            <div className="loop">
+              <Pic img={IMG.coin} className="coin" sizes="172px" />
+              {(["a1", "a2", "a3", "a4"] as const).map((a) => (
+                <svg key={a} className={`arw ${a}`} viewBox="0 0 16 16" aria-hidden>
+                  <path
+                    d="M5 2l6 6-6 6"
+                    fill="none"
+                    stroke="#25170e"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ))}
+              <div className="step s1">
+                <span className="lb">Invoice</span>
+                <p>Add brand, fee and due date. Get a GST invoice.</p>
+              </div>
+              <div className="step s2">
+                <span className="lb">Pay link</span>
+                <p>The brand gets UPI, bank details and the PDF.</p>
+              </div>
+              <div className="step s3">
+                <span className="lb">Nudge</span>
+                <p>Polite, then firm. You send it on WhatsApp or email.</p>
+              </div>
+              <div className="step s4">
+                <span className="lb">Paid</span>
+                <p>They tap I&apos;ve paid with a UTR. You see it land.</p>
+              </div>
+              <p className="back">Then round again for the next deal.</p>
             </div>
-            <div className="space-y-3">
-              {FAQ.map(([q, a]) => (
-                <details key={q} className="group bg-card rounded-[18px] border-[1.5px] open:border-foreground/25">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[18px] px-5 py-4 text-[1.0625rem] font-bold [&::-webkit-details-marker]:hidden">
+            <div className="after">
+              <h2 className="h2">
+                Add the deal once.
+                <br />
+                We do the remembering.
+              </h2>
+              <p>{APP_NAME} never messages a brand on its own. Every nudge waits for you to press send.</p>
+              <Link className="btn" href="/login">
+                Start free
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ------------------------------------------------------------ The money */}
+        <section className="sec" style={{ paddingTop: 0 }} aria-label="What reaches your bank">
+          <div className="wrap">
+            <p className="giant num">{formatINR(DEAL.bankCredit)}</p>
+            <p className="cap">
+              What lands in Aanya&apos;s bank from a {formatINR(DEAL.amount)} deal. <span className="ex">Example</span>
+            </p>
+            <div className="mgrid">
+              <MoneyStep
+                tag="1 · The deal"
+                body={`Glowkind agrees to ${formatINR(DEAL.amount)} for the Diwali glow edit.`}
+                color="var(--mari)"
+                sign="₹"
+                value={formatINR(DEAL.amount)}
+                caption="Deal value"
+              />
+              <MoneyStep
+                tag="2 · Manager's cut"
+                body={`Her manager keeps 20%, so Aanya's fee is ${formatINR(DEAL.taxable)}.`}
+                color="var(--lilac)"
+                sign="−"
+                value={formatINR(-DEAL.agencyFee)}
+                caption="Manager's cut, 20%"
+              />
+              <MoneyStep
+                tag="3 · GST on top"
+                body={`18% GST goes on top of the fee. The invoice says ${formatINR(DEAL.invoiceTotal)}.`}
+                color="var(--teal)"
+                sign="+"
+                value={formatINR(DEAL.gst, { sign: true })}
+                caption={`GST, 18% of ${formatINR(DEAL.taxable)}`}
+              />
+              <MoneyStep
+                tag="4 · TDS held back"
+                body="TDS is the 10% the brand keeps back. Aanya claims it back at tax time."
+                color="var(--pink)"
+                sign="−"
+                value={formatINR(-DEAL.tds)}
+                caption={`TDS, 10% of ${formatINR(DEAL.taxable)}`}
+              />
+            </div>
+            <div
+              className="card sum num"
+              role="img"
+              aria-label={`${formatINR(DEAL.invoiceTotal)} invoice minus ${formatINR(DEAL.tds)} TDS equals ${formatINR(DEAL.bankCredit)} in the bank`}
+            >
+              <span>{formatINR(DEAL.invoiceTotal)} invoice</span>
+              <span>
+                <span className="op">−</span>
+                {formatINR(DEAL.tds)} TDS
+              </span>
+              <span>
+                <span className="op">=</span>
+                <strong>{formatINR(DEAL.bankCredit)} in the bank</strong>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* ------------------------------------------------------------ Nudges and tax */}
+        <section className="sec" style={{ paddingTop: 0 }} aria-labelledby="nudge-title">
+          <div className="wrap">
+            <h2 className="h2" id="nudge-title">
+              Nudges and tax dates, handled.
+            </h2>
+            <div className="stag">
+              <div className="colm">
+                <div className="card txt">
+                  <h3 className="h3">Nudges, written for you.</h3>
+                  <p>Polite first, then firm. You send them on WhatsApp or email.</p>
+                </div>
+                <div className="card ill">
+                  <div className="disc" style={{ background: "var(--pink)" }}>
+                    <Pic img={IMG.chat} sizes="180px" />
+                  </div>
+                  <p className="bub b-tl">
+                    Hi Riya, a gentle reminder about invoice <span className="nw">AK/26-27/003</span>.
+                  </p>
+                  <p className="bub b-br">It is now 13 days overdue. Please clear it today.</p>
+                  <ExampleOnIll />
+                </div>
+              </div>
+              <div className="colm">
+                <div className="card ill">
+                  <div className="disc" style={{ background: "var(--teal)" }}>
+                    <Pic img={IMG.calendar} sizes="180px" />
+                  </div>
+                  <p className="bub b-tl">Northpeak Audio pays on 23 Dec.</p>
+                  <p className="bub b-br">Advance tax due 15 Mar.</p>
+                  <ExampleOnIll />
+                </div>
+                <div className="card txt">
+                  <h3 className="h3">Every tax date, on one calendar.</h3>
+                  <p>GST returns, TDS and advance tax, with a reminder before each.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ------------------------------------------------------------ Pricing */}
+        <section className="sec" style={{ paddingTop: 0 }} id="pricing" aria-labelledby="pricing-title">
+          <div className="wrap">
+            <h2 className="h2" id="pricing-title">
+              {billingLive ? "Simple pricing. Free to start." : "Free while we're in early access."}
+            </h2>
+            <p className="lead">Free is ₹0 forever. Pro is for a full calendar of deals.</p>
+            <div className="plans">
+              <div className="card plan">
+                <div className="pn">Free</div>
+                <div className="price">
+                  <b className="num">₹0</b>
+                  <span className="muted">forever</span>
+                </div>
+                <ul className="checks">
+                  {[
+                    `${LIMITS.FREE.activeDeals} open deals at a time`,
+                    `${LIMITS.FREE.invoicesPerMonth} GST invoices a month`,
+                    "Pay links and reminders",
+                    "Tax calendar and media kit",
+                    "No card needed",
+                  ].map((l) => (
+                    <li key={l}>
+                      <Tick />
+                      {l}
+                    </li>
+                  ))}
+                </ul>
+                <Link className="btn" href="/login">
+                  Start free
+                </Link>
+              </div>
+              <div className="card plan pro">
+                {!billingLive && <span className="sticker st-p">Free in early access</span>}
+                <div className="pn">Pro</div>
+                <div className="price">
+                  <b className="num">{formatINR(PRICES.monthly)}</b>
+                  <span className="muted">a month, or {formatINR(PRICES.yearly)} a year</span>
+                </div>
+                <ul className="checks">
+                  {[
+                    "Unlimited deals and invoices",
+                    "Invoices and nudges emailed for you",
+                    "Files and contracts on every deal",
+                    "Your manager and CA on the team",
+                  ].map((l) => (
+                    <li key={l}>
+                      <Tick pink />
+                      {l}
+                    </li>
+                  ))}
+                </ul>
+                <Link className="btn" href="/login">
+                  {billingLive ? "Start free" : "Try Pro free"}
+                </Link>
+              </div>
+            </div>
+            <p className="fine">Prices exclude GST. Cancel any time.</p>
+          </div>
+        </section>
+
+        {/* ------------------------------------------------------------ FAQ */}
+        <section className="sec" style={{ paddingTop: 0 }} id="faq" aria-labelledby="faq-title">
+          <div className="wrap">
+            <h2 className="h2" id="faq-title">
+              Good questions.
+            </h2>
+            <div className="faq">
+              {faq.map(([q, a], i) => (
+                <details key={q} open={i === 0}>
+                  <summary>
                     {q}
-                    <span
-                      aria-hidden
-                      className="border-foreground/20 grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] transition-transform group-open:rotate-45 motion-reduce:transition-none"
-                    >
-                      <Plus className="size-3.5" strokeWidth={2.6} />
+                    <span className="pl" aria-hidden>
+                      <svg width="14" height="14" viewBox="0 0 14 14">
+                        <path d="M7 1v12M1 7h12" stroke="#25170e" strokeWidth="1.8" strokeLinecap="round" />
+                      </svg>
                     </span>
                   </summary>
-                  <p className="text-muted-foreground px-5 pb-5 leading-relaxed">{a}</p>
+                  <p>{a}</p>
                 </details>
               ))}
             </div>
-          </Wrap>
+          </div>
         </section>
 
-        {/* ---------------------------------------------------------------- Closing CTA */}
-        <section aria-labelledby="cta-title" className="pb-20 lg:pb-28">
-          <Wrap>
-            <div className="bg-brand pop relative grid items-center gap-8 overflow-hidden rounded-[32px] px-6 py-12 text-[#25170e] sm:px-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:px-16 lg:py-16">
-              <div>
-                <h2 id="cta-title" className="headline text-4xl sm:text-5xl lg:text-[3.5rem] [&_em]:text-current">
-                  Stop chasing. Start getting <em>paid.</em>
-                </h2>
-                <p className="mt-4 max-w-md text-lg leading-relaxed font-semibold">
-                  Free to start. Takes ten minutes.
-                </p>
-                <Button render={<Link href={primary.href} />} size="xl" className="pop-press mt-8 h-14 border-2 border-[#25170e] px-8 text-[1.0625rem]">
-                  {primary.label}
-                  <ArrowRight />
-                </Button>
-              </div>
-              <Image
-                src="/landing/closing.png"
-                alt=""
-                width={1200}
-                height={800}
-                sizes="(min-width: 1024px) 40vw, 90vw"
-                className="h-auto w-full rounded-[24px] bg-[#fff7ec] lg:justify-self-end"
-              />
+        {/* ------------------------------------------------------------ Closing */}
+        <section className="sec close" style={{ paddingTop: 0 }} aria-labelledby="close-title">
+          <div className="wrap">
+            <h2 className="h2" id="close-title">
+              Send the invoice.
+              <br />
+              Get paid on time.
+            </h2>
+            <div className="cta-row">
+              <Link className="btn" href="/login">
+                Start free
+              </Link>
             </div>
-          </Wrap>
+            <TrustLine freeLine={freeLine} />
+          </div>
+          <div className="scene" aria-hidden>
+            <div className="orb o1">
+              <Pic img={IMG.invoice} sizes="120px" />
+            </div>
+            <div className="orb o2">
+              <Pic img={IMG.chat} sizes="120px" />
+            </div>
+            <div className="orb o3">
+              <Pic img={IMG.coin} sizes="120px" />
+            </div>
+            <div className="orb o4">
+              <Pic img={IMG.calendar} sizes="120px" />
+            </div>
+            <div className="ground" />
+          </div>
         </section>
       </main>
-      <SiteFooter />
+
+      <footer className="foot">
+        <div className="wrap">
+          <div className="fgrid">
+            <div>
+              <p className="h2">{APP_SLOGAN}</p>
+              <div className="fcta">
+                <Link className="btn" href="/login">
+                  Start free
+                </Link>
+                <span>{billingLive ? "Free plan, no card." : "Free during early access. No card."}</span>
+              </div>
+            </div>
+            <div>
+              <h2 className="fh">Product</h2>
+              <ul>
+                <li>
+                  <a href="#how">How it works</a>
+                </li>
+                <li>
+                  <a href="#pricing">Pricing</a>
+                </li>
+                <li>
+                  <a href="#faq">FAQ</a>
+                </li>
+                <li>
+                  <Link href="/c/aanya-demo">Sample media kit</Link>
+                </li>
+                <li>
+                  <Link href="/login">Log in</Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="fh">Company</h2>
+              <ul>
+                <li>
+                  <Link href="/contact">Contact</Link>
+                </li>
+                <li>
+                  <Link href="/privacy">Privacy</Link>
+                </li>
+                <li>
+                  <Link href="/terms">Terms</Link>
+                </li>
+                <li>
+                  <Link href="/refunds">Refunds</Link>
+                </li>
+                <li>
+                  <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p className="disc-note">
+            {APP_NAME} is not a bank, payment app or tax adviser. Brands pay you directly; we never hold your money. Tax
+            figures are the standard arithmetic for your records; confirm anything unusual with your CA.
+          </p>
+          <div className="fbot">
+            <div className="fl">
+              <LogoMark size={24} />© {year} {LEGAL_ENTITY}
+            </div>
+            <div>Data stored in India (Mumbai)</div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
 
-function Wrap({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("mx-auto w-full max-w-[90rem] px-5 sm:px-8 xl:px-[4.5rem]", className)}>{children}</div>;
-}
-
-function Kicker({ children, center }: { children: React.ReactNode; center?: boolean }) {
+function MarkGlyph() {
   return (
-    <div className={cn("label-caps flex items-center gap-2", center && "justify-center")}>
-      <span className="tally text-brand" /> {children}
+    <svg viewBox="0 0 32 32">
+      <circle cx="15.6" cy="14.4" r="5.4" fill="none" stroke="#25170e" strokeWidth="2.9" />
+      <path d="M21 5.6V19.8" stroke="#25170e" strokeWidth="2.9" strokeLinecap="round" />
+      <path d="M8.75 24H22.45M8.75 27.3H22.45" stroke="#25170e" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function WinBar() {
+  return (
+    <div className="bar">
+      <i />
+      <i />
+      <i />
+      <span className="ex">Example</span>
     </div>
   );
 }
 
-function FeatureRow({
-  eyebrow,
-  title,
-  body,
-  visual,
-  flip,
-  cta,
+function TrustLine({ freeLine }: { freeLine: string }) {
+  return (
+    <p className="trust">
+      <span className="nw">{freeLine}</span> · <span className="nw">No card</span> ·{" "}
+      <span className="nw">Made for Indian tax</span>
+    </p>
+  );
+}
+
+function DealRow({ name, value, chip, label }: { name: string; value: string; chip: string; label: string }) {
+  return (
+    <div className="row">
+      <span className="n">{name}</span>
+      <span className="v num">{value}</span>
+      <span className={`chip ${chip}`}>{label}</span>
+    </div>
+  );
+}
+
+function Tick({ pink }: { pink?: boolean }) {
+  return (
+    <svg className="ck" viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="12" r="10.5" fill={pink ? "#ff4f8b" : "#fffdf9"} stroke="#25170e" strokeWidth="1.5" />
+      <path
+        d="M7.5 12.3l3 3 6-6.3"
+        fill="none"
+        stroke="#25170e"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function MoneyStep(p: { tag: string; body: string; color: string; sign: string; value: string; caption: string }) {
+  return (
+    <div>
+      <div className="card mcard">
+        <div className="tag">{p.tag}</div>
+        <p>{p.body}</p>
+      </div>
+      <div className="who-row">
+        <span className="circ" style={{ background: p.color }}>
+          {p.sign}
+        </span>
+        <div>
+          <b className="num">{p.value}</b>
+          <span>{p.caption}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ExampleOnIll() {
+  return (
+    <span className="ex" style={{ top: "auto", bottom: 104, right: "auto", left: 24 }}>
+      Example
+    </span>
+  );
+}
+
+function Pic({
+  img,
+  sizes,
+  className,
 }: {
-  eyebrow: string;
-  title: React.ReactNode;
-  body: string;
-  visual: React.ReactNode;
-  flip?: boolean;
-  cta?: React.ReactNode;
+  img: { src: string; width: number; height: number };
+  sizes: string;
+  className?: string;
 }) {
-  return (
-    <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      <div className={cn("max-w-xl", flip && "lg:order-2")}>
-        <div className="label-caps text-brand-ink">{eyebrow}</div>
-        <h3 className="font-display mt-3 text-3xl leading-[1.08] font-semibold tracking-[-0.025em] sm:text-[2.5rem]">{title}</h3>
-        <p className="text-muted-foreground mt-4 text-lg leading-relaxed">{body}</p>
-        {cta && <div className="mt-6">{cta}</div>}
-      </div>
-      <div className={cn("bg-canvas relative min-w-0 rounded-[32px] p-5 sm:p-8 lg:p-10", flip && "lg:order-1")}>
-        {visual}
-        <ExampleTag className="absolute top-4 right-4" />
-      </div>
-    </div>
-  );
+  return <Image src={img.src} width={img.width} height={img.height} sizes={sizes} alt="" className={className} />;
 }
-
-function TrustList({ title, items, good }: { title: string; items: string[]; good?: boolean }) {
-  return (
-    <div className={cn("bg-card rounded-[22px] p-6", good ? "pop" : "border-[1.5px]")}>
-      <h3 className="font-display text-xl font-semibold">{title}</h3>
-      <ul className="mt-4 space-y-3">
-        {items.map((i) => (
-          <li key={i} className="flex items-start gap-2.5 text-[0.9375rem] leading-snug">
-            <span
-              className={cn(
-                "mt-px grid size-5 shrink-0 place-items-center rounded-full",
-                good ? "bg-paid/15 text-paid-ink" : "bg-late/12 text-late-ink",
-              )}
-            >
-              {good ? <Check className="size-3.5" strokeWidth={3} /> : <X className="size-3.5" strokeWidth={3} />}
-            </span>
-            {i}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function PlanCard({
-  name,
-  price,
-  period,
-  lines,
-  cta,
-  featured,
-  ctaLabel,
-}: {
-  name: string;
-  price: string;
-  period: string;
-  lines: string[];
-  cta: { href: string; label: string };
-  featured?: boolean;
-  ctaLabel?: string;
-}) {
-  return (
-    <div className={cn("bg-card relative flex flex-col rounded-[24px] p-7 sm:p-8", featured ? "pop" : "border-[1.5px]")}>
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="font-display text-2xl font-semibold">{name}</h3>
-        {featured && <span className="bg-mari rounded-full px-2.5 py-0.5 text-xs font-extrabold text-[#25170e]">Most useful</span>}
-      </div>
-      <div className="mt-4 flex flex-wrap items-baseline gap-x-2">
-        <span className="figure-display text-5xl">{price}</span>
-        <span className="text-muted-foreground text-sm font-semibold">{period}</span>
-      </div>
-      <ul className="mt-6 flex-1 space-y-2.5">
-        {lines.map((l) => (
-          <li key={l} className="flex items-start gap-2.5 text-[0.9375rem]">
-            <span className="bg-paid/15 text-paid-ink mt-px grid size-5 shrink-0 place-items-center rounded-full">
-              <Check className="size-3.5" strokeWidth={3} />
-            </span>
-            {l}
-          </li>
-        ))}
-      </ul>
-      <Button
-        render={<Link href={cta.href} />}
-        variant={featured ? "brand" : "outline"}
-        size="lg"
-        className={cn("mt-7", featured && "shadow-pop-sm pop-press border-2")}
-      >
-        {ctaLabel ?? cta.label}
-      </Button>
-    </div>
-  );
-}
-
