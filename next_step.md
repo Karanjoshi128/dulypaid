@@ -140,6 +140,9 @@ Full list in [LAUNCH_PLAN.md](LAUNCH_PLAN.md). In short:
   Space Grotesk is loaded on this page only. The page stays light even in dark mode.
 - Money figures come from `computeBreakdown`, prices and limits from `src/lib/plans.ts`, and the early-access copy
   switches on `features.billing()`.
+- The landing objects (logo tiles, coin, chat bubble, calendar, invoice) are 3D: modelled in Sculta, rendered in
+  Blender to `public/landing/3d/`, and they float with a CSS bob, which stops under reduced motion. The source model
+  and render script are in `design/3d/`.
 - The old landing mockups (`mockups.tsx`, `money-bar.tsx`, `media-kit-mock.tsx`) were removed, and so were the
   `#features` and `#calculator` links in the shared header and footer.
 

@@ -41,12 +41,12 @@
 .lp .hero .sub{font-size:22px;line-height:1.5;max-width:640px;margin:32px auto 0}
 .lp .cta-row{display:flex;justify-content:center;align-items:center;gap:32px;margin-top:40px}
 .lp .trust{margin-top:24px;font-size:14px;color:var(--muted)}
-.lp .tile{position:absolute;z-index:1;background:var(--pink);border:2px solid var(--ink);border-radius:26%;box-shadow:10px 12px 0 0 var(--pink),10px 12px 0 2px var(--ink)}
-.lp .tile svg{width:100%;height:100%}
-.lp .t1{width:120px;height:120px;left:5%;top:72px;transform:rotate(-22deg)}
-.lp .t2{width:200px;height:200px;left:-48px;top:300px;transform:rotate(9deg)}
-.lp .t3{width:104px;height:104px;right:6%;top:48px;transform:rotate(16deg)}
-.lp .t4{width:168px;height:168px;right:-40px;top:320px;transform:rotate(-28deg)}
+.lp .tile{position:absolute;z-index:1;filter:drop-shadow(0 26px 22px rgba(37,23,14,.2));animation:lp-bob 6.4s ease-in-out infinite}
+.lp .tile img{width:100%}
+.lp .t1{width:140px;left:5%;top:60px;rotate:-6deg}
+.lp .t2{width:226px;left:-60px;top:286px;rotate:5deg;animation-duration:7.6s;animation-delay:-2.4s}
+.lp .t3{width:124px;right:6%;top:36px;rotate:8deg;animation-duration:5.6s;animation-delay:-1.2s}
+.lp .t4{width:196px;right:-48px;top:306px;rotate:-9deg;animation-duration:7s;animation-delay:-3.4s}
 .lp .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
 .lp .win{background:var(--white);border:2px solid var(--ink);border-radius:10px;box-shadow:8px 8px 0 var(--ink);overflow:hidden;text-align:left}
 .lp .bar{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-bottom:2px solid var(--ink)}
@@ -107,14 +107,14 @@
 .lp .kit-h span{font-size:13px;color:var(--muted)}
 .lp .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .lp .th{aspect-ratio:1;border:1.5px solid var(--ink);border-radius:6px;display:flex;align-items:center;justify-content:center}
-.lp .th img{width:62%}
+.lp .th img{width:76%}
 .lp .note{position:absolute;top:36px;right:96px;font-size:14px;display:flex;align-items:center;gap:6px}
 .lp .inq{position:absolute;right:236px;bottom:-28px;width:236px;z-index:2}
 .lp .inq .ib{padding:12px 14px;font-size:13px;line-height:1.4}
 .lp .inq .ib b{display:block;font-size:14px;margin:6px 0 2px}
 .lp .loop{position:relative;height:320px;margin-top:120px;background:var(--mari);border:1.5px solid var(--ink);border-radius:999px}
 .lp .loop::before{content:"";position:absolute;inset:32px;border:1.5px solid var(--ink);border-radius:999px;pointer-events:none}
-.lp .coin{position:absolute;left:50%;top:-84px;width:172px;transform:translateX(-50%);z-index:2}
+.lp .coin{position:absolute;left:50%;top:-116px;width:176px;margin-left:-88px;z-index:2;filter:drop-shadow(0 18px 14px rgba(37,23,14,.22));animation:lp-bob 5.8s ease-in-out infinite}
 .lp .step{position:absolute;width:300px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .lp .step .lb{display:inline-block;background:var(--mari);padding:0 16px;font-size:22px;font-weight:500;line-height:36px}
 .lp .step p{font-size:18px;line-height:1.45;margin-top:8px;max-width:260px}
@@ -149,7 +149,8 @@
 .lp .txt p{margin-top:16px;max-width:400px}
 .lp .ill{height:440px;overflow:hidden}
 .lp .disc{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center}
-.lp .disc img{width:52%}
+.lp .disc img{width:64%;filter:drop-shadow(0 22px 16px rgba(37,23,14,.25));animation:lp-bob 6.2s ease-in-out infinite}
+.lp .stag .colm:last-child .disc img{animation-duration:7s;animation-delay:-2.6s}
 .lp .bub{position:absolute;z-index:2;background:var(--white);border:1.5px solid var(--ink);border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.4;max-width:300px}
 .lp .b-tl{left:24px;top:24px}
 .lp .b-br{right:24px;bottom:24px}
@@ -173,15 +174,19 @@
 .lp .faq details p{padding:0 32px 28px;max-width:680px}
 .lp .close{text-align:center;padding-bottom:0}
 .lp .close .cta-row{margin-top:48px}
-.lp .scene{position:relative;height:300px;margin-top:96px;overflow:hidden}
+.lp .scene{position:relative;height:330px;margin-top:96px;overflow:hidden}
 .lp .ground{position:absolute;left:0;right:0;bottom:0;height:104px;background:var(--teal);border-top:1.5px solid var(--ink)}
 .lp .ground::after{content:"";position:absolute;left:0;right:0;top:40px;height:32px;background:var(--mari);border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
-.lp .orb{position:absolute;bottom:103px;border-radius:50%;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center}
-.lp .orb img{width:58%}
-.lp .o1{width:168px;height:168px;left:9%;background:var(--mari)}
-.lp .o2{width:200px;height:200px;left:31%;background:var(--pink)}
-.lp .o3{width:176px;height:176px;left:56%;background:var(--lilac)}
-.lp .o4{width:152px;height:152px;left:79%;background:var(--white)}
+.lp .orb{position:absolute;bottom:80px;z-index:1}
+.lp .orb img{position:relative;z-index:1;width:100%;margin-bottom:26px;filter:drop-shadow(0 10px 8px rgba(37,23,14,.18));animation:lp-bob 6s ease-in-out infinite}
+.lp .orb::after{content:"";position:absolute;left:16%;right:16%;bottom:2px;height:18px;border-radius:50%;background:rgba(37,23,14,.3);filter:blur(5px);animation:lp-shadow 6s ease-in-out infinite}
+.lp .o1{width:150px;left:9%}
+.lp .o2{width:160px;left:31%}
+.lp .o3{width:170px;left:55%}
+.lp .o4{width:140px;left:78%}
+.lp .o2 img,.lp .o2::after{animation-duration:7s;animation-delay:-1.5s}
+.lp .o3 img,.lp .o3::after{animation-duration:5.4s;animation-delay:-3s}
+.lp .o4 img,.lp .o4::after{animation-duration:6.6s;animation-delay:-.8s}
 .lp .foot{background:var(--ink);color:var(--cream);padding:112px 0 48px}
 .lp .fgrid{display:grid;grid-template-columns:6fr 3fr 3fr;gap:32px}
 .lp .foot .h2{text-align:left;max-width:520px}
@@ -212,10 +217,10 @@
 .lp .cta-row{flex-direction:column;gap:8px;margin-top:32px}
 .lp .cta-row .btn{width:100%}
 .lp .trust{margin-top:12px}
-.lp .t1{width:72px;height:72px;left:-34px;top:-6px}
+.lp .t1{width:84px;left:-30px;top:-10px}
 .lp .t2{display:none}
-.lp .t3{width:64px;height:64px;right:-14px;top:12px}
-.lp .t4{width:88px;height:88px;right:-36px;top:auto;bottom:-26px}
+.lp .t3{width:76px;right:-12px;top:6px}
+.lp .t4{width:104px;right:-38px;top:auto;bottom:-34px}
 .lp .bento{grid-template-columns:1fr;gap:24px}
 .lp .k-a,.lp .k-b,.lp .k-c,.lp .k-d{grid-column:auto}
 .lp .bento .card{padding:24px;min-height:0}
@@ -235,7 +240,7 @@
 .lp .inq{margin:-12px 8px 0 32px}
 .lp .loop{height:auto;margin-top:96px;border-radius:56px;padding:80px 28px 40px}
 .lp .loop::before{inset:14px;border-radius:44px}
-.lp .coin{top:-56px;width:120px}
+.lp .coin{top:-72px;width:116px;margin-left:-58px}
 .lp .step{position:relative;left:auto;top:auto;bottom:auto;width:auto;flex-direction:column!important}
 .lp .step .lb{background:none;padding:0;font-size:22px}
 .lp .step p{margin:4px 0 0!important}
@@ -278,14 +283,16 @@
 .lp .faq summary{padding:18px 20px;font-size:19px;min-height:64px}
 .lp .faq details p{padding:0 20px 20px}
 .lp .close .cta-row{margin-top:32px}
-.lp .scene{height:200px;margin-top:72px}
+.lp .scene{height:220px;margin-top:72px}
 .lp .ground{height:72px}
 .lp .ground::after{top:26px;height:22px}
-.lp .orb{bottom:71px}
-.lp .o1{width:84px;height:84px;left:4%}
-.lp .o2{width:104px;height:104px;left:27%}
-.lp .o3{width:90px;height:90px;left:55%}
-.lp .o4{width:78px;height:78px;left:78%}
+.lp .orb{bottom:56px}
+.lp .orb img{margin-bottom:16px}
+.lp .orb::after{height:12px;bottom:1px}
+.lp .o1{width:80px;left:3%}
+.lp .o2{width:86px;left:27%}
+.lp .o3{width:92px;left:52%}
+.lp .o4{width:76px;left:77%}
 .lp .foot{padding:72px 0 40px}
 .lp .fgrid{grid-template-columns:1fr 1fr;gap:40px 24px}
 .lp .fgrid>div:first-child{grid-column:1/-1}
@@ -300,6 +307,7 @@
 @media (prefers-reduced-motion:reduce){
 .lp .btn,.lp .pl{transition:none}
 .lp .btn:hover{transform:none;box-shadow:none}
+.lp .tile,.lp .coin,.lp .disc img,.lp .orb img,.lp .orb::after{animation:none}
 }
 .lp .disc-note{margin-top:72px;max-width:760px;font-size:14px;line-height:1.55;color:#bbb1a7}
 .lp .fbot{margin-top:32px}
@@ -307,3 +315,6 @@
 .lp .disc-note{margin-top:48px}
 .lp .fbot{margin-top:24px}
 }
+/* Floating 3D objects: a slow bob, and a ground shadow that shrinks as the object rises. */
+@keyframes lp-bob{0%,100%{translate:0 0}50%{translate:0 -16px}}
+@keyframes lp-shadow{0%,100%{scale:1;opacity:1}50%{scale:.78;opacity:.55}}

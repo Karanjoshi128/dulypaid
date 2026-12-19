@@ -31,12 +31,22 @@ const DEAL = computeBreakdown({
   supplyType: "INTRA",
 });
 
+// 3D objects: modelled in Sculta, rendered in Blender (Cycles) on a transparent background.
 const IMG = {
-  coin: { src: "/landing/coin.png", width: 512, height: 453 },
-  chat: { src: "/landing/chat.png", width: 467, height: 512 },
-  calendar: { src: "/landing/calendar.png", width: 512, height: 504 },
-  invoice: { src: "/landing/invoice.png", width: 512, height: 457 },
+  tileA: { src: "/landing/3d/tile-a.png", width: 631, height: 640 },
+  tileB: { src: "/landing/3d/tile-b.png", width: 622, height: 640 },
+  coin: { src: "/landing/3d/coin.png", width: 582, height: 640 },
+  chat: { src: "/landing/3d/chat.png", width: 553, height: 640 },
+  calendar: { src: "/landing/3d/calendar.png", width: 525, height: 640 },
+  invoice: { src: "/landing/3d/invoice.png", width: 582, height: 640 },
 } as const;
+
+const HERO_TILES = [
+  { cls: "t1", img: IMG.tileA, sizes: "(max-width: 640px) 84px, 140px" },
+  { cls: "t2", img: IMG.tileB, sizes: "226px" },
+  { cls: "t3", img: IMG.tileB, sizes: "(max-width: 640px) 76px, 124px" },
+  { cls: "t4", img: IMG.tileA, sizes: "(max-width: 640px) 104px, 196px" },
+] as const;
 
 export default function HomePage() {
   const billingLive = features.billing();
@@ -85,9 +95,9 @@ export default function HomePage() {
       <main>
         {/* ------------------------------------------------------------ Hero */}
         <section className="hero" aria-labelledby="hero-title">
-          {(["t1", "t2", "t3", "t4"] as const).map((t) => (
-            <div key={t} className={`tile ${t}`} aria-hidden>
-              <MarkGlyph />
+          {HERO_TILES.map((t) => (
+            <div key={t.cls} className={`tile ${t.cls}`} aria-hidden>
+              <Pic img={t.img} sizes={t.sizes} eager />
             </div>
           ))}
           <div className="wrap hero-in">
@@ -274,7 +284,7 @@ export default function HomePage() {
             </h2>
             <p className="lead">The question every creator asks. Here is the loop that answers it.</p>
             <div className="loop">
-              <Pic img={IMG.coin} className="coin" sizes="172px" />
+              <Pic img={IMG.coin} className="coin" sizes="(max-width: 640px) 116px, 176px" />
               {(["a1", "a2", "a3", "a4"] as const).map((a) => (
                 <svg key={a} className={`arw ${a}`} viewBox="0 0 16 16" aria-hidden>
                   <path
@@ -392,7 +402,7 @@ export default function HomePage() {
                 </div>
                 <div className="card ill">
                   <div className="disc" style={{ background: "var(--pink)" }}>
-                    <Pic img={IMG.chat} sizes="180px" />
+                    <Pic img={IMG.chat} sizes="(max-width: 640px) 168px, 218px" />
                   </div>
                   <p className="bub b-tl">
                     Hi Riya, a gentle reminder about invoice <span className="nw">AK/26-27/003</span>.
@@ -404,7 +414,7 @@ export default function HomePage() {
               <div className="colm">
                 <div className="card ill">
                   <div className="disc" style={{ background: "var(--teal)" }}>
-                    <Pic img={IMG.calendar} sizes="180px" />
+                    <Pic img={IMG.calendar} sizes="(max-width: 640px) 168px, 218px" />
                   </div>
                   <p className="bub b-tl">Northpeak Audio pays on 23 Dec.</p>
                   <p className="bub b-br">Advance tax due 15 Mar.</p>
@@ -521,16 +531,16 @@ export default function HomePage() {
           </div>
           <div className="scene" aria-hidden>
             <div className="orb o1">
-              <Pic img={IMG.invoice} sizes="120px" />
+              <Pic img={IMG.invoice} sizes="(max-width: 640px) 92px, 170px" />
             </div>
             <div className="orb o2">
-              <Pic img={IMG.chat} sizes="120px" />
+              <Pic img={IMG.chat} sizes="(max-width: 640px) 92px, 170px" />
             </div>
             <div className="orb o3">
-              <Pic img={IMG.coin} sizes="120px" />
+              <Pic img={IMG.coin} sizes="(max-width: 640px) 92px, 170px" />
             </div>
             <div className="orb o4">
-              <Pic img={IMG.calendar} sizes="120px" />
+              <Pic img={IMG.calendar} sizes="(max-width: 640px) 92px, 170px" />
             </div>
             <div className="ground" />
           </div>
@@ -603,16 +613,6 @@ export default function HomePage() {
         </div>
       </footer>
     </div>
-  );
-}
-
-function MarkGlyph() {
-  return (
-    <svg viewBox="0 0 32 32">
-      <circle cx="15.6" cy="14.4" r="5.4" fill="none" stroke="#25170e" strokeWidth="2.9" />
-      <path d="M21 5.6V19.8" stroke="#25170e" strokeWidth="2.9" strokeLinecap="round" />
-      <path d="M8.75 24H22.45M8.75 27.3H22.45" stroke="#25170e" strokeWidth="1.9" strokeLinecap="round" />
-    </svg>
   );
 }
 
@@ -694,10 +694,22 @@ function Pic({
   img,
   sizes,
   className,
+  eager,
 }: {
   img: { src: string; width: number; height: number };
   sizes: string;
   className?: string;
+  eager?: boolean;
 }) {
-  return <Image src={img.src} width={img.width} height={img.height} sizes={sizes} alt="" className={className} />;
+  return (
+    <Image
+      src={img.src}
+      width={img.width}
+      height={img.height}
+      sizes={sizes}
+      alt=""
+      className={className}
+      loading={eager ? "eager" : undefined}
+    />
+  );
 }
