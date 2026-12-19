@@ -145,6 +145,9 @@ Full list in [LAUNCH_PLAN.md](LAUNCH_PLAN.md). In short:
   and render script are in `design/3d/`.
 - The old landing mockups (`mockups.tsx`, `money-bar.tsx`, `media-kit-mock.tsx`) were removed, and so were the
   `#features` and `#calculator` links in the shared header and footer.
+- Figma current-UI file `VeIkDMeoRyrCJZBKoWfjmw` matches this landing as editable layers: "01.01 Home (landing)"
+  (desktop 1440) and "06.01 Home (landing)" (phone 390). Both were captured from the live site with motion off;
+  the image drop-shadows are baked into the PNGs and the balanced heading breaks are written as line breaks.
 
 Still needs Karan: Razorpay keys, R2 key rotation before `S3_*` goes to Vercel, `NEXT_PUBLIC_LEGAL_*`, a support
 inbox, Turnstile keys (optional), Vercel Pro before charging.
