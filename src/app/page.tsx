@@ -33,104 +33,52 @@ export const metadata: Metadata = {
 
 const SOLO = computeBreakdown({ amount: 10_000_000, agencyFeeBps: 0, agencyFeeMode: "DEDUCTED", tdsBps: 1000, gstBps: 1800, supplyType: "INTRA" });
 
-const COMPLIANCE = ["CGST + SGST / IGST", "SAC 998361", "TDS u/s 393", "Form 168", "GSTR-1 & 3B", "MSME 45-day rule", "Advance tax", "Export under LUT"];
-
 const LEAKS = [
-  {
-    n: "01",
-    title: "Brands pay on day 60, not day 30.",
-    body: "Payment terms start at go-live, finance runs once a month, and nobody tells you the invoice is stuck. You find out by checking your bank.",
-  },
-  {
-    n: "02",
-    title: "TDS gets deducted and never claimed.",
-    body: "10% leaves every payment. Unless someone matches it to Form 168 at year end, it stays with the government.",
-  },
-  {
-    n: "03",
-    title: "GST dates sneak up.",
-    body: "GSTR-1 on the 11th, GSTR-3B on the 20th, advance tax four times a year. Late fees outlast the brand deal.",
-  },
+  { n: "01", title: "Brands pay late.", body: "Day 30 becomes day 60, and nobody tells you." },
+  { n: "02", title: "TDS goes unclaimed.", body: "10% is cut from every payment. Most creators never claim it back." },
+  { n: "03", title: "Tax dates slip by.", body: "Miss a GST date and the late fee outlives the deal." },
 ];
 
 const STEPS = [
-  {
-    n: "01",
-    img: "/landing/invoice.png",
-    title: "Add the deal",
-    body: "Paste the brief or the brand's email. Fee, deliverables, dates and payment terms fill in for you to check.",
-  },
-  {
-    n: "02",
-    img: "/landing/chat.png",
-    title: "Raise the invoice, share the link",
-    body: "A numbered GST invoice in a minute, plus a page the brand can pay from by UPI or bank transfer.",
-  },
-  {
-    n: "03",
-    img: "/landing/coin.png",
-    title: "Get paid, on time",
-    body: "Reminders go out before and after the due date, on email and WhatsApp, until the money lands.",
-  },
-];
-
-const INDIA: [string, string][] = [
-  ["CGST + SGST or IGST", "Picked from your state and the brand's, the way place of supply works."],
-  ["SAC 998361", "The advertising and promotion code most creator invoices use. Editable."],
-  ["TDS under s.393", "The Income-tax Act 2025 folded 194J, 194C and 194R into one section. Presets for each."],
-  ["Form 168", "The new 26AS. A nudge to check your TDS credits once each quarter's return is due."],
-  ["GSTR-1 and GSTR-3B", "Monthly or quarterly (QRMP), with the 22nd/24th split by state."],
-  ["MSME 45-day rule", "If you're Udyam-registered, nudges cite the Act and work out the interest on late payments."],
-  ["Advance tax", "15 June, September, December and March, with what's still due."],
-  ["Exports under LUT", "Zero-rated invoices for foreign brands, with the declaration printed."],
+  { n: "01", img: "/landing/invoice.png", title: "Add the deal", body: "Brand, fee and due date. Done in a minute." },
+  { n: "02", img: "/landing/chat.png", title: "Send the invoice", body: "A GST invoice with a link the brand pays from." },
+  { n: "03", img: "/landing/coin.png", title: "Get paid", body: "We remind you, and you nudge them, till it lands." },
 ];
 
 const DOES = [
-  "Works out your agency cut, TDS and GST on every deal",
-  "Numbers your GST invoices in sequence for the year",
-  "Gives brands a page with UPI and bank details",
-  "Reminds you, and nudges brands, before and after due dates",
-  "Keeps the tax calendar until you mark returns filed",
-  "Exports everything to CSV for your CA, any time",
+  "Works out TDS, GST and your manager's cut",
+  "Makes numbered GST invoices",
+  "Reminds you before and after due dates",
+  "Exports everything for your CA",
 ];
 
 const DOESNT = [
   "Hold your money. Brands pay you directly",
-  "Take a commission on your deals",
+  "Take a cut of your deals",
   "Message a brand without you pressing send",
-  "Show your income on your public media kit",
-  "File returns for you or give tax advice",
-  "Keep your data if you delete your account",
+  "Show your income on your media kit",
 ];
 
 const FAQ: [string, string][] = [
   [
     "Is it really free?",
-    `Yes, for up to ${LIMITS.FREE.activeDeals} open deals at a time and ${LIMITS.FREE.invoicesPerMonth} invoices a month, with no card. Pro removes the limits and emails invoices and nudges to brands for you. While ${APP_NAME} is in early access, everything is free.`,
+    `Yes. Up to ${LIMITS.FREE.activeDeals} open deals and ${LIMITS.FREE.invoicesPerMonth} invoices a month, no card. During early access, everything is free.`,
   ],
   [
     "How do brands pay me?",
-    `Directly, as they do today. Each invoice gets a private page with a UPI QR code and your bank details. The brand pays you, and can press "I've paid" so you know to check. ${APP_NAME} never touches the money.`,
+    `Straight to your UPI or bank account, from the invoice link. ${APP_NAME} never touches the money.`,
   ],
   [
-    "Do I need to be GST-registered?",
-    "No. If you aren't, invoices go out without GST and the GST deadlines stay hidden. Registration is mandatory once your services cross ₹20 lakh a year (₹10 lakh in special category states).",
+    "Do I need GST registration?",
+    "No. Without it, invoices go out without GST and the GST dates stay hidden.",
   ],
   [
-    "My manager takes 20%. Does it handle that?",
-    "Yes, both ways managers work: the agency keeps its cut before paying you (you invoice the rest), or you invoice the full amount and pay the agency yourself.",
+    "My manager takes a cut. Does it handle that?",
+    "Yes. Your manager or CA can also join your account with their own login.",
   ],
   [
-    "Can my manager or CA use it?",
-    "Yes. Invite them as Manager (runs deals and invoices) or Accountant (reads everything, exports, marks returns filed). A manager can switch between several creators from one login.",
-  ],
-  [
-    "Is this tax advice?",
-    "No. It does the arithmetic and keeps the dates, using the standard rules. Rates and due dates are editable, and your CA should confirm anything you're unsure about.",
-  ],
-  [
-    "Where is my data, and what happens if I leave?",
-    "In a Postgres database in Mumbai, behind your sign-in. Your media kit shows only what you choose to publish; money data is never public. Export everything to CSV at any time, and deleting your account deletes your workspace.",
+    "Is my data safe?",
+    "It's stored in India, behind your sign-in. Money data is never public. Export or delete it any time.",
   ],
 ];
 
@@ -162,8 +110,7 @@ export default function HomePage() {
                 className="text-muted-foreground animate-rise mt-6 max-w-[34rem] text-lg leading-relaxed text-pretty sm:text-xl"
                 style={{ animationDelay: "120ms" }}
               >
-                {APP_NAME} raises the GST invoice, gives the brand a page they can pay from, nudges them on email and
-                WhatsApp, and shows what reaches your bank after TDS and your manager&apos;s cut.
+                Send a GST invoice with a pay link. {APP_NAME} reminds the brand until the money lands.
               </p>
               <div className="animate-rise mt-8 flex flex-col gap-3 min-[26rem]:flex-row" style={{ animationDelay: "180ms" }}>
                 <Button
@@ -194,7 +141,7 @@ export default function HomePage() {
                 they open it, the money landing. Nothing covers the QR or the amount. */}
             <div className="relative mx-auto w-full max-w-[38rem] lg:mx-0 lg:justify-self-end">
               <div className="relative mx-auto h-[29rem] w-full sm:h-[37rem]">
-                <PayPageCard className="animate-rise absolute inset-x-0 top-0 mx-auto -rotate-[1.5deg] sm:right-auto sm:mx-0 sm:top-4" />
+                <PayPageCard className="animate-rise absolute inset-x-0 top-0 mx-auto w-[calc(100%-0.75rem)] max-w-[21rem] sm:right-auto sm:mx-0 sm:top-4 sm:w-[22rem] sm:max-w-full sm:-rotate-[1.5deg]" />
                 <OpenedToast
                   className="animate-rise absolute top-[6.5rem] right-1 z-10 hidden rotate-[2deg] sm:flex"
                   style={{ animationDelay: "140ms" }}
@@ -204,7 +151,7 @@ export default function HomePage() {
                   style={{ animationDelay: "220ms" }}
                 />
                 <LandedSticker
-                  className="animate-rise absolute right-2 bottom-0 z-30 rotate-[-3deg] sm:right-auto sm:bottom-6 sm:left-6"
+                  className="animate-rise absolute right-3 bottom-0 z-30 w-[14rem] rotate-[-2deg] sm:right-auto sm:bottom-6 sm:left-6 sm:w-[15rem] sm:rotate-[-3deg]"
                   style={{ animationDelay: "320ms" }}
                 />
                 <span
@@ -219,20 +166,6 @@ export default function HomePage() {
           </Wrap>
         </section>
 
-        {/* ---------------------------------------------------------------- Compliance strip */}
-        <section aria-label="Indian tax rules built in" className="border-y-[1.5px]">
-          <Wrap className="flex flex-col gap-4 py-6 lg:flex-row lg:items-center lg:gap-8">
-            <p className="label-caps shrink-0">Built for Indian creator tax, FY 2026-27</p>
-            <ul className="flex flex-wrap gap-2">
-              {COMPLIANCE.map((c) => (
-                <li key={c} className="bg-card rounded-full border-[1.5px] px-3 py-1 text-[0.8125rem] font-bold">
-                  {c}
-                </li>
-              ))}
-            </ul>
-          </Wrap>
-        </section>
-
         {/* ---------------------------------------------------------------- Where the money leaks */}
         <section aria-labelledby="leaks-title">
           <Wrap className="grid items-center gap-12 py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16 lg:py-28">
@@ -242,8 +175,7 @@ export default function HomePage() {
                 Where a creator&apos;s money leaks.
               </h2>
               <p className="text-muted-foreground mt-5 max-w-lg text-lg leading-relaxed">
-                One ₹1 lakh deal today: a DM thread, an invoice made in Word, a spreadsheet, and four &ldquo;just following
-                up&rdquo; messages.
+                DMs, a Word invoice, a spreadsheet, and &ldquo;just following up&rdquo;.
               </p>
               <Image
                 src="/landing/problem.png"
@@ -251,12 +183,12 @@ export default function HomePage() {
                 width={1200}
                 height={806}
                 sizes="(min-width: 1024px) 40vw, 90vw"
-                className="mt-8 h-auto w-full max-w-md"
+                className="mt-8 hidden h-auto w-full max-w-md lg:block"
               />
             </div>
             <ol className="space-y-4">
               {LEAKS.map((l) => (
-                <li key={l.n} className="bg-card flex gap-5 rounded-[22px] border-[1.5px] p-6 sm:p-7">
+                <li key={l.n} className="bg-card flex gap-5 rounded-[22px] border-[1.5px] p-5 sm:p-7">
                   <span className="figure-display text-brand-ink text-2xl leading-none">{l.n}</span>
                   <div>
                     <h3 className="font-display text-xl leading-snug font-semibold tracking-[-0.015em] sm:text-2xl">{l.title}</h3>
@@ -283,11 +215,13 @@ export default function HomePage() {
                 className="absolute top-[4.25rem] right-[16%] left-[16%] hidden border-t-2 border-dashed border-[var(--color-input)] md:block"
               />
               {STEPS.map((s) => (
-                <li key={s.n} className="bg-card relative rounded-[22px] border-[1.5px] p-6 text-center sm:p-7">
-                  <Image src={s.img} alt="" width={512} height={512} className="mx-auto size-24 object-contain sm:size-28" />
-                  <div className="figure text-muted-foreground mt-4 text-sm font-bold">{s.n}</div>
-                  <h3 className="font-display mt-1 text-2xl font-semibold tracking-[-0.015em]">{s.title}</h3>
-                  <p className="text-muted-foreground mx-auto mt-2 max-w-xs leading-relaxed">{s.body}</p>
+                <li key={s.n} className="bg-card relative flex items-center gap-4 rounded-[22px] border-[1.5px] p-5 md:block md:p-7 md:text-center">
+                  <Image src={s.img} alt="" width={512} height={512} className="size-16 shrink-0 object-contain md:mx-auto md:size-28" />
+                  <div>
+                    <div className="figure text-muted-foreground text-sm font-bold md:mt-4">{s.n}</div>
+                    <h3 className="font-display mt-0.5 text-xl font-semibold tracking-[-0.015em] md:mt-1 md:text-2xl">{s.title}</h3>
+                    <p className="text-muted-foreground mt-1 leading-relaxed md:mx-auto md:mt-2 md:max-w-xs">{s.body}</p>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -300,28 +234,22 @@ export default function HomePage() {
             <div className="max-w-2xl">
               <Kicker>What it does</Kicker>
               <h2 id="features-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                The back office your creator business needs.
+                Everything after &ldquo;yes&rdquo; to a brand.
               </h2>
-              <p className="text-muted-foreground mt-5 text-lg leading-relaxed">
-                Not a spreadsheet, not a generic invoicing app. Built around how brand deals, managers and Indian tax
-                actually work.
-              </p>
             </div>
 
             <div className="mt-16 space-y-20 lg:mt-20 lg:space-y-28">
               <FeatureRow
                 eyebrow="Deals"
                 title={<>Every deal on one board.</>}
-                body="Talking, creating, live and paid, with the late ones impossible to miss. Each deal knows its deliverables, dates, usage rights and what you'll actually take home."
-                points={["Paste a brief, get a filled-in deal", "Draft, approval and go-live dates in one place", "Barter deals tracked with their value"]}
+                body="See who's paid, who's late, and what you'll take home."
                 visual={<DealsBoardMock />}
               />
               <FeatureRow
                 flip
                 eyebrow="Get paid"
-                title={<>A link brands can actually pay from.</>}
-                body="Every invoice gets a private page with a UPI QR code, your bank details and the PDF. You see when the brand opens it, and they can tell you when it's paid."
-                points={["UPI amount and invoice number pre-filled", "“Opened” and “says it's paid” alerts", "Your name on the page, not ours"]}
+                title={<>A link brands can pay from.</>}
+                body="UPI QR, bank details and the PDF on one page. You see when they open it."
                 visual={
                   <div className="flex justify-center py-2">
                     <BrandLinkMock className="rotate-[-1deg]" />
@@ -331,23 +259,20 @@ export default function HomePage() {
               <FeatureRow
                 eyebrow="Reminders"
                 title={<>Polite on day one. Firm by day thirty.</>}
-                body="A heads-up before the due date, a nudge the day after, and a firm note citing the MSME Act when it drags on. Each one is written for you and goes out when you press send."
-                points={["Email and WhatsApp, with the pay link", "MSME interest worked out to the day", "One morning email with everything due"]}
+                body="Ready-to-send nudges on email and WhatsApp. You press send."
                 visual={<ReminderLadderMock className="mx-auto max-w-[30rem]" />}
               />
               <FeatureRow
                 flip
                 eyebrow="Tax"
-                title={<>GST, TDS and advance tax, on one calendar.</>}
-                body="Returns and instalments stay on the calendar until you mark them filed. Every rupee of TDS a brand deducts is tracked by quarter, ready to match against Form 168."
-                points={["GSTR-1, GSTR-3B and QRMP dates by state", "TDS to claim, brand by brand", "CSV exports your CA will like"]}
+                title={<>Never miss a tax date.</>}
+                body="GST, TDS and advance tax dates in one calendar, with what's due."
                 visual={<TaxCalendarMock className="mx-auto max-w-[28rem]" />}
               />
               <FeatureRow
                 eyebrow="Media kit"
-                title={<>A media kit brands can use.</>}
-                body="Your audience, rates and past brands on one public page with your own link. Inquiries arrive in your deals as leads, so nothing gets lost in DMs."
-                points={["Live link, always up to date", "Rates shown only if you want", "Inquiries become deals in one tap"]}
+                title={<>A media kit with your own link.</>}
+                body="Brands see your audience and rates. Their inquiries land in your deals."
                 visual={
                   <div className="relative flex justify-center">
                     <MediaKitMock className="rotate-2" />
@@ -373,73 +298,11 @@ export default function HomePage() {
                 Where your ₹1 lakh actually goes.
               </h2>
               <p className="text-muted-foreground mt-5 max-w-lg text-lg leading-relaxed text-pretty">
-                With 10% TDS and no manager, a ₹1 lakh deal puts {formatINR(SOLO.netReceivable)} in your bank as
-                earnings, leaves {formatINR(SOLO.tds)} of TDS to claim against your tax, and brings{" "}
-                {formatINR(SOLO.gst)} of GST that was never yours. Add your manager&apos;s cut and see it change: this is
-                the same maths every deal in {APP_NAME} runs.
+                {formatINR(SOLO.netReceivable)} reaches your bank. {formatINR(SOLO.tds)} is TDS you can claim back. Add
+                your manager&apos;s cut and watch it change.
               </p>
             </div>
             <MoneyBar />
-          </Wrap>
-        </section>
-
-        {/* ---------------------------------------------------------------- India */}
-        <section id="india" aria-labelledby="india-title" className="scroll-mt-20">
-          <Wrap className="py-20 lg:py-28">
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-              <div>
-                <Kicker>Indian tax, built in</Kicker>
-                <h2 id="india-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                  Speaks fluent GST (and TDS).
-                </h2>
-              </div>
-              <p className="text-muted-foreground max-w-lg text-lg leading-relaxed lg:justify-self-end">
-                Updated for the Income-tax Act 2025, which renamed the sections brands quote at you from 1 April 2026.
-                {" "}{APP_NAME} speaks both the old names and the new ones.
-              </p>
-            </div>
-            <dl className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {INDIA.map(([k, v]) => (
-                <div key={k} className="bg-card rounded-[20px] border-[1.5px] p-5">
-                  <dt className="font-bold">{k}</dt>
-                  <dd className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </Wrap>
-        </section>
-
-        {/* ---------------------------------------------------------------- Audience */}
-        <section aria-labelledby="who-title" className="bg-canvas">
-          <Wrap className="py-20 lg:py-28">
-            <div className="max-w-2xl">
-              <Kicker>Who it&apos;s for</Kicker>
-              <h2 id="who-title" className="headline mt-4 text-4xl sm:text-5xl lg:text-[3.5rem]">
-                Run solo, or run a roster.
-              </h2>
-            </div>
-            <div className="mt-12 grid gap-5 md:grid-cols-2">
-              <Audience
-                tint="bg-[#ffe1ec] dark:bg-[#3a1626]"
-                title="Creators"
-                line="Your money, your view."
-                points={[
-                  "Know what you'll take home before you say yes",
-                  "Invoices, reminders and tax dates without a spreadsheet",
-                  "A media kit that turns DMs into deals",
-                ]}
-              />
-              <Audience
-                tint="bg-[#e5e0ff] dark:bg-[#2c2557]"
-                title="Managers and CAs"
-                line="Every creator, one login."
-                points={[
-                  "Switch between creators from the account menu",
-                  "Manager role runs deals and invoices",
-                  "Accountant role reads, exports and marks returns filed, but can't edit deals",
-                ]}
-              />
-            </div>
           </Wrap>
         </section>
 
@@ -465,11 +328,8 @@ export default function HomePage() {
                 lines={[
                   `${LIMITS.FREE.activeDeals} open deals at a time`,
                   `${LIMITS.FREE.invoicesPerMonth} GST invoices a month`,
-                  "Brand pay page with UPI QR",
-                  "In-app reminders and the tax calendar",
-                  "TDS tracker and CSV exports",
-                  "Public media kit with inquiries",
-                  `${LIMITS.FREE.affiliateLinks} tracked affiliate links`,
+                  "Pay links, reminders and tax calendar",
+                  "Media kit",
                 ]}
                 cta={primary}
               />
@@ -481,18 +341,15 @@ export default function HomePage() {
                 period={`a month, or ${formatINR(PRICES.yearly)} a year`}
                 lines={[
                   "Unlimited deals and invoices",
-                  "Invoices and nudges emailed to brands",
-                  "Daily or weekly digest email",
-                  "Paste a brief, get a filled-in deal",
-                  "Contracts and files on every deal",
-                  "Your manager, editor and CA on the team",
-                  "Unlimited tracked links",
+                  "Invoices and nudges emailed for you",
+                  "Files and contracts on every deal",
+                  "Your manager and CA on the team",
                 ]}
                 cta={primary}
               />
             </div>
             <p className="text-muted-foreground mt-6 text-center text-sm">
-              Prices exclude GST. No card for the free plan. Cancel any time. We never take a cut of your deals.
+              Prices exclude GST. Cancel any time.
             </p>
           </Wrap>
         </section>
@@ -507,8 +364,7 @@ export default function HomePage() {
                   What we do, and what we don&apos;t.
                 </h2>
                 <p className="text-muted-foreground mt-5 max-w-md text-lg leading-relaxed">
-                  {APP_NAME} is a small, independent product built in India. No investors to please, no ads, and no
-                  reason to touch your money.
+                  Made in India. No ads, and we never touch your money.
                 </p>
                 <Image src="/landing/calendar.png" alt="" width={512} height={504} className="mt-8 hidden size-32 object-contain lg:block" />
               </div>
@@ -533,7 +389,7 @@ export default function HomePage() {
                 <Link href="/contact" className="text-foreground font-bold underline underline-offset-4">
                   Ask us
                 </Link>
-                . A person replies, usually the same day.
+                .
               </p>
             </div>
             <div className="space-y-3">
@@ -564,7 +420,7 @@ export default function HomePage() {
                   Stop chasing. Start getting <em>paid.</em>
                 </h2>
                 <p className="mt-4 max-w-md text-lg leading-relaxed font-semibold">
-                  Put this year&apos;s deals on the books tonight. It takes about ten minutes.
+                  Free to start. Takes ten minutes.
                 </p>
                 <Button render={<Link href={primary.href} />} size="xl" className="pop-press mt-8 h-14 border-2 border-[#25170e] px-8 text-[1.0625rem]">
                   {primary.label}
@@ -604,7 +460,6 @@ function FeatureRow({
   eyebrow,
   title,
   body,
-  points,
   visual,
   flip,
   cta,
@@ -612,7 +467,6 @@ function FeatureRow({
   eyebrow: string;
   title: React.ReactNode;
   body: string;
-  points: string[];
   visual: React.ReactNode;
   flip?: boolean;
   cta?: React.ReactNode;
@@ -623,41 +477,12 @@ function FeatureRow({
         <div className="label-caps text-brand-ink">{eyebrow}</div>
         <h3 className="font-display mt-3 text-3xl leading-[1.08] font-semibold tracking-[-0.025em] sm:text-[2.5rem]">{title}</h3>
         <p className="text-muted-foreground mt-4 text-lg leading-relaxed">{body}</p>
-        <ul className="mt-6 space-y-2.5">
-          {points.map((p) => (
-            <li key={p} className="flex items-start gap-2.5 font-semibold">
-              <span className="bg-paid/15 text-paid-ink mt-0.5 grid size-5 shrink-0 place-items-center rounded-full">
-                <Check className="size-3.5" strokeWidth={3} />
-              </span>
-              {p}
-            </li>
-          ))}
-        </ul>
         {cta && <div className="mt-6">{cta}</div>}
       </div>
       <div className={cn("bg-canvas relative min-w-0 rounded-[32px] p-5 sm:p-8 lg:p-10", flip && "lg:order-1")}>
         {visual}
         <ExampleTag className="absolute top-4 right-4" />
       </div>
-    </div>
-  );
-}
-
-function Audience({ tint, title, line, points }: { tint: string; title: string; line: string; points: string[] }) {
-  return (
-    <div className={cn("rounded-[28px] p-7 sm:p-9", tint)}>
-      <h3 className="font-display text-3xl font-semibold tracking-[-0.02em]">{title}</h3>
-      <p className="mt-1 text-lg font-semibold">{line}</p>
-      <ul className="mt-6 space-y-3">
-        {points.map((p) => (
-          <li key={p} className="flex items-start gap-2.5">
-            <span className="bg-foreground text-background mt-0.5 grid size-5 shrink-0 place-items-center rounded-full">
-              <Check className="size-3.5" strokeWidth={3} />
-            </span>
-            {p}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

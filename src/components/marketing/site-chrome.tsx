@@ -57,7 +57,7 @@ const FOOTER: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/#how", label: "How it works" },
       { href: "/#features", label: "Features" },
-      { href: "/#india", label: "Indian tax rules" },
+      { href: "/#calculator", label: "Deal calculator" },
       { href: "/c/aanya-demo", label: "Sample media kit" },
       { href: "/#pricing", label: "Pricing" },
       { href: "/#faq", label: "FAQ" },
